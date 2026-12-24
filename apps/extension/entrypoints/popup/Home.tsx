@@ -1,5 +1,8 @@
 import { useState } from 'react';
 import { ask, type Finding } from '../../check';
+import { assessBenefit, extractBenefit, needsSignInCheck, type Assessment, type BenefitClaim } from '@lion/truthguard';
+import { BenefitAnswer, SignInQuestion, SmsCheck } from './BenefitAnswer';
+import { guidanceService } from '../../guidance';
 import type { Language } from '../../language';
 import type { Site } from '../../site';
 
@@ -25,6 +28,7 @@ const findings: Record<Language, Record<Finding, string>> = {
 function status(site: Site | null, language: Language) {
   if (!site) return findings[language].unavailable;
   const zh = language === 'zh-Hans';
+  if (site.guidanceOnly) return zh ? '只会自动查阅公开指南。' : 'Only public guidance is checked automatically.';
   if (site.monitoring) return zh ? `正在检查 ${site.hostname} 的请求。` : `Checking requests on ${site.hostname}.`;
   if (site.allowed) return zh ? `已允许访问 ${site.hostname}。` : `Site access is on for ${site.hostname}.`;
   return zh ? `未允许持续访问 ${site.hostname}。` : `Site access is off for ${site.hostname}.`;
@@ -37,15 +41,43 @@ interface Props {
 }
 
 export function Home({ site, language, openSettings }: Props) {
-  const [answer, setAnswer] = useState<Finding>();
+  const [answer, setAnswer] = useState<Finding | Assessment | BenefitClaim | 'sms' | 'checking'>();
   const zh = language === 'zh-Hans';
   const companion = import.meta.env.WXT_COMPANION_URL || 'http://localhost:3000';
+
+  async function checkBenefit(claim: BenefitClaim, signedInIndependently = false) {
+    setAnswer('checking');
+    setAnswer(await assessBenefit(claim, language, { signedInIndependently, via: guidanceService }));
+  }
+
+  async function checkPage() {
+    if (!site) return setAnswer('sms');
+    const [frame] = await chrome.scripting.executeScript({
+      target: { tabId: site.tabId },
+      func: extractBenefit,
+    }).catch(() => []);
+    const claim = frame?.result;
+    if (!claim) setAnswer(await ask(site));
+    else if (needsSignInCheck(claim)) setAnswer(claim);
+    else await checkBenefit(claim);
+  }
+
+  const back = () => setAnswer(undefined);
+  const sms = () => setAnswer('sms');
+  if (answer === 'checking') return <main><p role="status">{zh ? '正在核实官方指南…' : 'Checking official guidance…'}</p></main>;
+  if (answer === 'sms') return <SmsCheck language={language} check={checkBenefit} back={back} />;
+  if (typeof answer === 'object') {
+    if ('request' in answer) {
+      return <SignInQuestion language={language} choose={(signedIn) => checkBenefit(answer, signedIn)} />;
+    }
+    return <BenefitAnswer answer={answer} language={language} back={back} sms={sms} />;
+  }
 
   return (
     <main>
       <h1><img src="/icons/48.png" alt="" width="48" height="48" /> L.I.O.N.</h1>
       <p role="status">{status(site, language)}</p>
-      <button className="primary" autoFocus disabled={!site} onClick={async () => site && setAnswer(await ask(site))}>
+      <button className="primary" autoFocus onClick={checkPage}>
         <svg aria-hidden="true" viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" strokeWidth="2" strokeLinejoin="round">
           <path d="M7 3h10a5 5 0 0 1 5 5v5a5 5 0 0 1-5 5h-6l-6 4v-4.4A5 5 0 0 1 2 13V8a5 5 0 0 1 5-5Z" />
           <path d="M7 10.5h2m2 0h2m2 0h2" />
@@ -58,6 +90,7 @@ export function Home({ site, language, openSettings }: Props) {
           {zh ? '我被骗了' : 'I’ve been scammed'}
         </a>
         <button className="plain" onClick={openSettings}>{zh ? '设置' : 'Settings'}</button>
+        {answer && <button className="plain" onClick={sms}>{zh ? '检查短信' : 'Check an SMS'}</button>}
       </footer>
     </main>
   );

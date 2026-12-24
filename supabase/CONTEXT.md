@@ -1,0 +1,16 @@
+# Trusted Circle database
+
+Use the [Circle guide](../packages/circle/CONTEXT.md) for local runs, hosted client configuration and service tests. Keep [personal security memory](../docs/adr/0001-local-memory.md) off the service. A [trusted contact](../GLOSSARY.md#evidence-and-assistance) has no transaction authority.
+
+## Hosted setup
+
+1. In an isolated Supabase project, enable email sign-in, email confirmation and signups. Configure SMTP for the intended addresses. Set the Magic Link and Confirm Signup email templates to show the sign-in code (`{{ .Token }}`). Clients verify codes directly and ignore URL sessions. Enable only trusted identity providers with verified email ownership.
+2. Apply [the pairing migration](migrations/20261224000700_circle.sql) once with the Supabase SQL editor or your migration runner as the migration owner, then later migrations in order. The runtime expects `auth.uid()`, `auth.users`, `anon` and `authenticated`. Keep `circle_private` out of exposed schemas; enable the Data API for `public`.
+3. Set the public build variables in the [Circle guide](../packages/circle/CONTEXT.md#hosted-configuration). Verify with controlled, distinct test inboxes before deployment. Check unverified, unrelated and signed-out access, issuance, decline, single use, expiry and removal. Run `pnpm --filter @lion/circle test` locally for the RLS and RPC regression suite. The synthetic session adapter is separate from hosted deployment.
+
+## Contract
+
+- `public.circle_pairs` has one row per inviting senior. An invitation binds the senior's account and a normalised recipient email, expires after 24 hours and can be replaced after expiry. RLS hides expired invitations; an expired row is removed when the senior next invites or deletes the account. The signed-in invitee must own the confirmed address in `auth.users`. Acceptance binds the contact's UUID. Account deletion cascades.
+- The authenticated role has `select` subject to RLS. Direct client writes are revoked. `circle_invite(recipient text)` returns a fresh UUID. `circle_accept(invitation uuid)` and `circle_decline(invitation uuid)` consume only an unexpired, unanswered invitation for the current account. `circle_revoke(pairing uuid)` deletes a pending invitation for its sender or an active pairing for either participant. All mutations check authority in SQL against `auth.uid()`.
+- For summaries and delivery, reference the particular `circle_pairs.id` with `on delete cascade`. Require `accepted_at is not null`, matching `senior_id` for creation or `contact_id` for contact access, plus current authorisation on every retry. A new invitation can never authorise old work. Resolve delivery destinations against the accepted user ID and verified address at delivery time. The email snapshots identify the invitation; they cannot authorise delivery.
+- Do not grant broad table writes or expose service credentials. Restrict future functions by role, schema-qualify references and keep an empty `search_path` on security-definer functions. Never include page data, local commitments, credentials or diagnostic payloads in pairing.
