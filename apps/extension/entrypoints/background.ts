@@ -2,6 +2,7 @@ import { defineBackground } from 'wxt/utils/define-background';
 import { syncSites } from '../registration';
 import { getLanguage } from '../language';
 import { registerDeposits } from '../commitments/worker';
+import { registerDeliveries } from '../routines/worker';
 
 export default defineBackground(() => {
   chrome.runtime.onMessage.addListener((message, _sender, respond) => {
@@ -10,6 +11,7 @@ export default defineBackground(() => {
     return true;
   });
   registerDeposits();
+  registerDeliveries();
   // Serialize Chrome's permission events so a quick revoke always wins.
   let pending = Promise.resolve();
   function sync(change?: chrome.permissions.Permissions) {

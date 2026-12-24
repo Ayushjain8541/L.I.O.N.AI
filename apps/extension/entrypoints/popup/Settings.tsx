@@ -59,6 +59,8 @@ export function Settings({ site, refresh, back, language, changeLanguage }: Prop
           <h2>{zh ? '网站访问权限' : 'Site access'}</h2>
           <p>{zh ? `每次访问 ${site.hostname} 时，允许 L.I.O.N. 在此设备上检查网页请求。` :
             `Allow L.I.O.N. to check requests on ${site.hostname} on this device whenever you visit.`}</p>
+          <p>{zh ? '记忆开启时，送货表单的资料请求和提交情况会在此设备上保留 30 天。L.I.O.N. 不会保存您填写的内容。' :
+            'With memory on, delivery form requests and outcomes stay on this device for 30 days. L.I.O.N. never saves what you type in those forms.'}</p>
           <button onClick={toggleAccess}>
             {site.allowed ? (zh ? '停止访问此网站' : 'Turn off site access') : (zh ? '允许访问此网站' : 'Allow site access')}
           </button>
