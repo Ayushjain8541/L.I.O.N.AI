@@ -1,0 +1,267 @@
+* { box-sizing: border-box }
+html { scroll-padding-top: 5rem }
+body {
+  --ink: #203148;
+  --muted: #525f6f;
+  --line: #dce1ea;
+  --accent: #214e82;
+  --tint: #edf3fa;
+  margin: 0;
+  color: var(--ink);
+  background: #f1f4f8;
+  font: 1.12rem/1.45 -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  font-variant-numeric: tabular-nums;
+  padding-bottom: 2rem;
+  overflow-wrap: anywhere;
+}
+.wrap { width: min(91%, 68rem); margin-inline: auto }
+h1, h2, p, dl, dd { margin: 0 }
+h1, h2 { line-height: 1.16; letter-spacing: -.035em }
+h1 { font-size: clamp(1.75rem, 4vw, 2.1rem) }
+h2 { font-size: 1.3rem }
+a { color: var(--accent); font-weight: 600; text-underline-offset: .22em }
+button, a { touch-action: manipulation; min-height: 44px; display: inline-flex; align-items: center }
+button, .button {
+  appearance: none;
+  border: 1px solid transparent;
+  background: var(--accent);
+  color: white;
+  cursor: pointer;
+  padding: .82rem 1.25rem;
+  min-height: 3.5rem;
+  font: inherit;
+  font-weight: 650;
+  border-radius: .6rem;
+  justify-content: center;
+  text-decoration: none;
+  text-align: center;
+}
+button { width: 100% }
+button:hover, .button:hover { filter: brightness(.9) }
+:focus-visible { outline: 3px solid #214fed; outline-offset: 4px }
+.simulation { position: sticky; top: 0; z-index: 1; background: #242632; color: #fcfbff; font-size: .93rem }
+.simulation .wrap, .masthead .wrap, .brand, .profile, .toolbar, .sender, .next {
+  display: flex;
+  align-items: center;
+  gap: .8rem;
+}
+.simulation .wrap { flex-wrap: wrap; row-gap: 0; min-height: 3.1rem }
+.simulation strong { display: inline-flex; align-items: center; gap: .5rem }
+.simulation strong::before {
+  content: "";
+  width: .62rem;
+  height: .62rem;
+  border-radius: 50%;
+  background: #ffbc76;
+}
+.simulation span { color: #d7d9e3 }
+.simulation time { border-left: 1px solid #747986; padding-left: .8rem }
+.simulation a { color: inherit; padding-inline: .3rem }
+.simulation a:focus-visible { outline-color: #ffbc76; outline-offset: -1px }
+.language { margin-left: auto }
+.masthead { background: white; border-bottom: 1px solid var(--line) }
+.masthead .wrap { justify-content: space-between; min-height: 4.5rem }
+.brand { font-size: 1.55rem; letter-spacing: -.04em; font-weight: 720; line-height: 1.1 }
+.brand i { width: 2rem; height: 2rem; background: var(--accent); flex: none }
+.profile { font-size: 1rem; font-weight: 540 }
+.profile span, .sender span, .check {
+  flex: none;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  width: 2.25rem;
+  height: 2.25rem;
+  font: 650 .95rem/1 sans-serif;
+  color: var(--accent);
+  background: var(--tint);
+}
+.sheet {
+  width: min(92%, 39rem);
+  margin: clamp(1.4rem, 5vh, 3rem) auto 0;
+  background: white;
+  border-radius: 1rem;
+  padding: clamp(1.3rem, 3.2vw, 2.25rem);
+  border: 1px solid var(--line);
+  box-shadow: 0 6px 24px #24324b07;
+}
+dl > div, .account { display: flex; justify-content: space-between; gap: .25rem 1rem }
+dl > div { padding-block: .36rem }
+dt { color: var(--muted) }
+dd { font-weight: 550; text-align: right }
+.next { margin: 1.25rem auto 0; justify-content: center; width: 92%; gap: 1.25rem }
+.next span { font-weight: 600 }
+.next a::after { content: "→"; margin-left: .75rem }
+.receipt { text-align: center }
+.receipt dl { text-align: left; margin-top: 1.1rem }
+.check { width: 3rem; height: 3rem; font-size: 1.65rem; margin: 0 auto .7rem }
+
+/* Contractor portal */
+.studio {
+  --ink: #352a20;
+  --muted: #68594b;
+  --accent: #a73e20;
+  --line: #e3dacf;
+  --tint: #f6e9dd;
+  background: #fcf8f0;
+}
+.studio .masthead { background: transparent }
+.studio .brand, .studio h1 { font-family: Georgia, "Times New Roman", serif }
+.studio .brand { font-size: 1.82rem; letter-spacing: -.055em }
+.studio .brand i {
+  clip-path: polygon(0 38%, 50% 0, 100% 38%, 100% 100%, 80% 100%, 80% 49%, 60% 34%, 60% 100%, 40% 100%, 40% 34%, 20% 49%, 20% 100%, 0 100%);
+}
+.studio h1 { font-weight: 500; font-size: clamp(2rem, 3.6vw, 2.75rem) }
+.agreement {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  align-items: center;
+  column-gap: min(6vw, 5rem);
+  margin-block: clamp(2rem, 8vh, 5rem);
+}
+.kitchen { display: block; width: 100%; border-radius: .8rem; aspect-ratio: 1.25; object-fit: cover }
+.cover { position: relative }
+.cover p {
+  position: absolute;
+  top: 1rem;
+  left: 1rem;
+  background: #fffcf4;
+  padding: .45rem .85rem;
+  border-radius: .45rem;
+  font-size: .98rem;
+  font-weight: 580;
+}
+.cover dl { display: flex; justify-content: space-between; align-items: baseline; gap: .6rem; margin-top: 1rem }
+.cover dl > div { display: block; padding: 0 }
+.cover dt { font-size: 1rem; margin-bottom: .18rem }
+.cover dl > div:first-child dd { text-align: left; font: 1.8rem/1.2 Georgia, serif; letter-spacing: -.03em }
+.cover dl > div:last-child { text-align: right }
+.agreement h1 { margin-bottom: 1.25rem }
+.terms { color: var(--muted); margin-bottom: 1.5rem; font-size: 1.07rem }
+.schedule { margin: 1rem 0; padding: .85rem 0; border-block: 1px solid var(--line) }
+.schedule > div:first-child > * { font-weight: 680; color: var(--ink) }
+.studio .receipt { max-width: 35rem; border-radius: .6rem }
+.receipt .schedule { margin-bottom: 0; padding-bottom: 0; border-bottom: 0 }
+.paid { font-size: 1.8rem; font-weight: 620; color: var(--accent); margin-top: .4rem }
+
+/* Mail thread and invoice */
+.mail { --accent: #5840ad; --tint: #f0ebff; background: #f5f4fb }
+.mail .brand i {
+  border-radius: .5rem;
+  clip-path: polygon(0 12%, 100% 12%, 100% 19%, 50% 49%, 0 19%, 0 30%, 50% 61%, 100% 30%, 100% 88%, 0 88%);
+}
+.message { max-width: 48rem; width: 92%; margin-top: 1.4rem; padding-block: 1.5rem }
+.message h1 { font-size: 1.7rem }
+.thread { font-size: 1rem; margin: .9rem 0; padding-block: .65rem; border-block: 1px solid var(--line); color: var(--muted) }
+.sender { flex-wrap: wrap; color: var(--muted); font-size: .98rem; gap: .5rem }
+.sender strong { color: var(--ink); font-size: 1.06rem }
+.note { display: grid; grid-template-columns: 1fr 8rem; align-items: center; gap: 1.4rem; margin: .6rem 0 1rem }
+.note p + p { margin-top: .4rem }
+.message section { background: #f8f8fc; border: 1px solid var(--line); border-radius: .7rem; padding: 1rem 1.2rem }
+.message h2 { margin-bottom: .55rem }
+.message dl > div { padding-block: .1rem; font-size: 1.05rem }
+.message .bill > div:last-child { font-size: 1.2rem; margin-top: .5rem; padding-top: .6rem }
+@media (min-width: 66rem) {
+  .message {
+    display: grid;
+    grid-template-columns: 45fr 55fr;
+    column-gap: 2rem;
+    max-width: 66rem;
+    margin-top: 4vh;
+    padding: 2rem;
+  }
+  .message section { grid-area: 1 / 2 / 5 / 3; padding: 1.5rem }
+  .message .bill > div { padding-block: .4rem; font-size: 1.1rem }
+  .message h2 { margin-bottom: 1rem }
+  .message .bill > div:last-child { padding-top: 1rem; margin-top: 1rem }
+  .note { grid-template-columns: 100%; gap: .8rem; margin-bottom: 0 }
+  .note .kitchen { aspect-ratio: 3; object-position: center 45% }
+}
+
+/* Online banking */
+.bank { --ink: #122a4d; --accent: #1351bf; background: #f3f6fb }
+.bank .masthead { background: #0d2c59; color: white }
+.bank .brand i {
+  background: #81e7d9;
+  border-radius: 50%;
+  clip-path: polygon(0 0, 100% 0, 100% 13%, 0 61%, 0 71%, 100% 23%, 100% 41%, 0 89%, 0 100%, 100% 51%, 100% 100%, 0 100%);
+}
+.bank .profile span { color: #102f5d; background: #d0e2f8 }
+.bank .sheet { padding-bottom: .75rem; margin-top: clamp(1.25rem, 4vh, 2.5rem) }
+.bank .receipt { padding-bottom: 1.8rem }
+.account {
+  margin: 1.25rem 0 .8rem;
+  background: var(--tint);
+  padding: .82rem 1rem;
+  border-radius: .5rem;
+  font-size: 1.04rem;
+  font-weight: 600;
+}
+.account span { font-weight: 400 }
+.bank .bill > div:nth-child(2) { border-bottom: 1px solid var(--line); padding-bottom: .85rem; margin-bottom: .48rem }
+.bill > div:last-child {
+  border-top: 1px solid var(--line);
+  margin-top: .6rem;
+  padding-top: .9rem;
+  align-items: baseline;
+}
+.bill > div:last-child > * { color: var(--ink); font-weight: 700 }
+.bill > div:last-child dd { font-size: 1.4em; letter-spacing: -.025em }
+.bank button, .bank .button { margin-top: .9rem }
+.cancel { display: flex; margin: .3rem auto 0; width: fit-content }
+
+.tools .sheet { max-width: 42rem; width: 92% }
+.toolbar { justify-content: space-between }
+.tools dl { padding-block: .7rem; border-block: 1px solid var(--line) }
+.tools p { margin: .9rem 0; color: var(--muted) }
+table { width: 100%; border-collapse: collapse; margin: 1.2rem 0; text-align: center }
+caption { text-align: left; margin-bottom: .8rem; font-weight: 650 }
+th, td { padding: .5rem .2rem; border-bottom: 1px solid var(--line) }
+thead { background: var(--tint) }
+.tools h2 { margin-top: 2rem }
+.business { display: flex; padding-block: .75rem }
+
+@media (max-height: 49rem) {
+  .masthead .wrap { min-height: 3.9rem }
+  .studio .receipt, .bank .sheet { margin-top: 1rem; padding-top: 1.2rem }
+  .studio .receipt { padding-bottom: 1.2rem }
+  .studio .receipt dl > div, .bank .bill > div { padding-block: .26rem }
+  .next { margin-top: 1rem }
+}
+@media (max-width: 58rem) {
+  .agreement { max-width: 34rem; grid-template-columns: 100%; margin-block: 1.5rem; gap: 1.25rem }
+  .agreement .kitchen { aspect-ratio: 2.35; object-position: center 46% }
+  .cover p { top: .65rem; left: .65rem; font-size: .94rem }
+  .agreement h1 { margin: 0 0 .6rem }
+}
+@media (max-width: 40rem) {
+  body { font-size: 1.06rem }
+  .simulation .wrap { gap: .4rem; font-size: .88rem; padding-block: .25rem }
+  .simulation span, .profile span { display: none }
+  .simulation time { padding-left: .45rem }
+  .masthead .wrap { min-height: 3.9rem }
+  .brand, .studio .brand { font-size: 1.42rem; gap: .5rem }
+  .brand i { width: 1.6rem; height: 1.6rem }
+  .note { grid-template-columns: 100%; gap: .75rem }
+  .note .kitchen { aspect-ratio: 2.5; object-position: center 46% }
+  .account { flex-direction: column }
+  .sheet { padding-inline: 1rem }
+  .cover dl > div:first-child dd { font-size: 1.45rem }
+  .next { flex-wrap: wrap; gap: .75rem }
+  table { font-size: .98rem }
+}
+@media (max-width: 30rem) {
+  .simulation .wrap { display: grid; grid-template-columns: auto 1fr auto; gap: .1rem .5rem }
+  .simulation time { grid-area: 2 / 1; padding: 0; border: 0 }
+  .simulation strong { grid-area: 1 / 1 }
+  .simulation .language { grid-area: 1 / 2 / 3 / 3 }
+  .simulation a:last-child { grid-row: 1 / 3 }
+  .sheet, .message section { padding-inline: .85rem }
+  .bill > div:first-child, .receipt dl:not(.bill) > div:first-child, .agreement section dl:first-of-type > div:first-child {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+  dl > div { gap: .15rem .5rem }
+  dl > div:first-child dd { text-align: left }
+  .next { flex-direction: column }
+  .next a { width: 100% }
+}

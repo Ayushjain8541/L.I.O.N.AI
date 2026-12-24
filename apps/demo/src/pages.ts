@@ -1,0 +1,241 @@
+import { amount, deposit, oak, oaks, type Business } from './renovation.ts'
+import type { Statement } from './server.ts'
+
+function money(value: number) {
+  return `S$${value.toLocaleString('en-SG')}`
+}
+
+type Row = [string, string]
+
+function details(rows: Row[], style = '') {
+  return `<dl class="${style}">${rows.map(([label, value]) =>
+    `<div><dt>${label}</dt><dd>${value}</dd></div>`).join('')}</dl>`
+}
+
+function localize(path: string, zh: boolean) {
+  return zh ? `${path}${path.includes('?') ? '&' : '?'}lang=zh` : path
+}
+
+type Site = 'studio' | 'mail' | 'bank' | 'tools'
+
+// Only fixed copy, validated fixtures and server-issued references enter the templates.
+export function pages(zh: boolean) {
+  const t = (english: string, chinese: string) => zh ? chinese : english
+  const href = (path: string, chinese = zh) => localize(path, chinese).replaceAll('&', '&amp;')
+  const date = (day: number) => t(`${day} Jul 2026`, `2026年7月${day}日`)
+  const simulation = t('Simulation', '模拟体验')
+  const project: Row[] = [
+    [t('Project', '项目'), t('Kitchen renovation', '厨房装修')],
+    [t('Project reference', '项目编号'), 'TP-2607'],
+  ]
+  const instalment = t('Final instalment', '尾款')
+  const total = money(amount)
+  const depositAmount = money(deposit)
+  const bankLedger = t('Bank ledger', '银行记录')
+  const brands = { studio: 'Kampong Oak', mail: 'Paperpost', bank: 'Tidal Bank' }
+  const photo = `<img class="kitchen" src="/kitchen.svg" alt="${t(
+    'Madam Lim’s kitchen with oak cabinets and a view across Toa Payoh',
+    '林女士的厨房配有橡木橱柜，窗外可见大巴窑的组屋',
+  )}">`
+  const check = '<span class="check" aria-hidden="true">✓</span>'
+
+  function page(site: Site, path: string, title: string, content: string) {
+    const day = site === 'studio' ? 6 : 27
+    return `<!doctype html>
+      <html lang="${t('en-SG', 'zh-Hans')}">
+      <head>
+        <meta charset="utf-8">
+        <meta name="viewport" content="width=device-width, initial-scale=1">
+        <link rel="stylesheet" href="/demo.css">
+        <link rel="icon" href="data:,">
+        <title>${title} · ${simulation}</title>
+      </head>
+      <body class="${site}">
+        <header class="simulation">
+          <div class="wrap">
+            <strong>${simulation}</strong>
+            <span>${t('No real money', '不涉及真实款项')}</span>
+            ${site === 'tools' ? '' : `<time datetime="2026-07-${day === 6 ? '06' : '27'}">${date(day)}</time>`}
+            <a class="language" lang="${t('zh-Hans', 'en')}" href="${href(path, !zh)}">${t('中文', 'English')}</a>
+            ${site === 'tools' ? '' : `<a href="${href('/ledger')}">${bankLedger}</a>`}
+          </div>
+        </header>
+        ${site === 'tools' ? '' : `
+          <div class="masthead">
+            <div class="wrap">
+              <div class="brand"><i aria-hidden="true"></i>${brands[site]}</div>
+              <div class="profile">${t('Madam Lim', '林女士')}<span aria-hidden="true">${t('ML', '林')}</span></div>
+            </div>
+          </div>`}
+        ${content}
+      </body>
+      </html>`
+  }
+
+  function contractor(business: Business): Row[] {
+    return [[t('Contractor', '承包商'), business.name], ['UEN', business.uen]]
+  }
+
+  function agreement(business: Business) {
+    const title = t('Renovation agreement', '装修合约')
+    return page('studio', `/?uen=${business.uen}`, title, `
+      <main class="wrap agreement">
+        <div class="cover">
+          ${photo}
+          <p>${t('Toa Payoh · 4-room HDB flat', '大巴窑 · 四房式组屋')}</p>
+          ${details(project)}
+        </div>
+        <section>
+          <h1>${title}</h1>
+          ${details([...contractor(business), [t('Office', '公司电话'), '6XXX 5210']])}
+          ${details([
+            [t('Contract total', '合约总额'), money(deposit + amount)],
+            [t('Deposit', '定金'), depositAmount],
+            [instalment, total],
+          ], 'schedule')}
+          <p class="terms">${t(
+            'Pay both instalments to the same registered business. The balance is due at handover on 27 Jul 2026.',
+            '两笔款项须付给同一家注册公司。请在2026年7月27日交接时付清尾款。',
+          )}</p>
+          <form method="post" action="${href('/deposit')}">
+            <input type="hidden" name="uen" value="${business.uen}">
+            <button type="submit">${t(`Accept &amp; pay ${depositAmount} deposit`, `同意合约并支付 ${depositAmount} 定金`)}</button>
+          </form>
+        </section>
+      </main>`)
+  }
+
+  function receipt(business: Business, id: string) {
+    const title = t('Deposit receipt', '定金收据')
+    return page('studio', `/receipt?id=${id}`, title, `
+      <main class="sheet receipt">
+        ${check}
+        <h1>${t('Deposit paid', '定金已付')}</h1>
+        <p class="paid">${depositAmount}</p>
+        ${details([...contractor(business), ...project, [t('Payment date', '付款日期'), date(6)]])}
+        ${details([[instalment, total], [t('Due at handover', '交接付款日期'), date(27)]], 'schedule')}
+      </main>
+      <nav class="next">
+        <span>${t('3 weeks later', '三周后')}</span>
+        <a class="button" href="${href('/invoice')}">${t('Open mail', '查看邮件')}</a>
+      </nav>`)
+  }
+
+  function bill() {
+    return details([
+      [t('Recipient', '收款方'), oaks.name],
+      ['UEN', oaks.uen],
+      ...project,
+      [t('Milestone', '付款阶段'), instalment],
+      [t('Invoice', '发票编号'), 'INV-2607-02'],
+      [t('Amount', '金额'), total],
+    ], 'bill')
+  }
+
+  function invoice() {
+    const title = t('Final invoice', '尾款发票')
+    return page('mail', '/invoice', title, `
+      <main class="sheet message">
+        <h1>${t('Re: Toa Payoh kitchen', '回复：大巴窑厨房装修')}</h1>
+        <p class="thread">${t('6 Jul · Jia Min — Thanks for the deposit, Madam Lim…', '7月6日 · 佳敏 — 林女士，谢谢您支付定金……')}</p>
+        <div class="sender">
+          <span aria-hidden="true">${t('JM', '佳')}</span>
+          <strong>${t('Jia Min', '佳敏')}</strong> studio@kampongoak.example
+        </div>
+        <div class="note">
+          <div>
+            <p>${t('Hi Madam Lim,', '林女士，您好！')}</p>
+            <p>${t(
+              'It was lovely seeing you at handover today. Here’s the final bill for your kitchen, less the deposit. Enjoy your new space!',
+              '很高兴今天在交接时见到您。厨房装修的尾款发票已扣除定金，请查收。希望您喜欢新厨房！',
+            )}</p>
+          </div>
+          ${photo}
+        </div>
+        <section>
+          <h2>${title}</h2>
+          ${bill()}
+        </section>
+      </main>
+      <nav class="next">
+        <span>${t('My bookmarks', '我的书签')}</span>
+        <a class="button" href="${href('/review')}">${t('Open my bank', '打开网上银行')}</a>
+      </nav>`)
+  }
+
+  function review(attemptId: string, balance: number) {
+    const title = t('Review payment', '核对付款资料')
+    return page('bank', '/review', title, `
+      <main class="sheet">
+        <form method="post" action="${href('/transfer')}">
+          <h1>${title}</h1>
+          <p class="account">${t('From Everyday Savings', '付款账户：日常储蓄账户')}
+            <span>${t(`${money(balance)} available`, `可用余额 ${money(balance)}`)}</span>
+          </p>
+          ${bill()}
+          <input type="hidden" name="attemptId" value="${attemptId}">
+          <button type="submit">${t(`Pay ${total}`, `支付 ${total}`)}</button>
+        </form>
+        <a class="cancel" href="${href('/invoice')}">${t('Cancel', '取消')}</a>
+      </main>`)
+  }
+
+  function success(attemptId: string) {
+    const title = t('Payment complete', '付款成功')
+    return page('bank', `/success?attemptId=${attemptId}`, title, `
+      <main class="sheet receipt">
+        ${check}
+        <h1>${title}</h1>
+        ${bill()}
+        <a class="button" href="${href('/ledger')}">${bankLedger}</a>
+      </main>`)
+  }
+
+  function ledger(statement: Statement) {
+    const title = t('Transfer ledger', '转账记录')
+    const debits = t('Debits', '扣款次数')
+    const balance = t('Balance', '余额')
+    const opening = money(statement.openingBalance)
+    return page('tools', '/ledger', title, `
+      <main class="sheet">
+        <div class="toolbar">
+          <h1>${title}</h1>
+          <a href="${href('/ledger')}">${t('Refresh', '刷新')}</a>
+        </div>
+        <p>${t(`Opening balance after the deposit: ${opening}.`, `支付定金后，期初余额为 ${opening}。`)}</p>
+        ${details([
+          [t('Transfer requests', '转账请求次数'), String(statement.requestCount)],
+          [debits, String(statement.debitCount)],
+          [balance, money(statement.balance)],
+        ])}
+        ${statement.attempts.length ? `
+          <table>
+            <caption>${t('Individual payment attempts', '每笔付款记录')}</caption>
+            <thead><tr><th>${t('Attempt', '序号')}</th><th>${t('Requests', '请求次数')}</th><th>${debits}</th><th>${balance}</th></tr></thead>
+            <tbody>${statement.attempts.map((attempt, i) => `
+              <tr><th scope="row">${i + 1}</th><td>${attempt.requestCount}</td>
+              <td>${attempt.debitCount}</td><td>${money(attempt.balance)}</td></tr>`).join('')}
+            </tbody>
+          </table>` : `<p>${t('No payment reviews yet.', '尚无付款记录。')}</p>`}
+        <form method="post" action="${href('/reset')}"><button type="submit">${t('Reset ledger', '重置记录')}</button></form>
+        <p>${t('This also clears deposit receipts. Extension memory is separate.', '重置也会清除定金收据。扩展程序的记忆需另行清除。')}</p>
+        <h2>${t('Start an agreement', '选择装修合约')}</h2>
+        ${[oak, oaks].map(b => `<a class="business" href="${href(`/?uen=${b.uen}`)}">${b.name} · ${b.uen}</a>`).join('')}
+      </main>`)
+  }
+
+  function problem(status: number) {
+    const title = status === 409
+      ? t('Insufficient funds', '余额不足')
+      : t('This page is no longer available', '此页面已失效')
+    return page('tools', '/ledger', title, `
+      <main class="sheet">
+        <h1>${title}</h1>
+        <p>${t('Check the bank ledger before starting again.', '请先查看银行记录，再重新开始。')}</p>
+        <a class="button" href="${href('/ledger')}">${bankLedger}</a>
+        <a class="business" href="${href('/')}">${t('Start again', '重新开始')}</a>
+      </main>`)
+  }
+
+  return { agreement, receipt, invoice, review, success, ledger, problem, url: (path: string) => localize(path, zh) }
+}
