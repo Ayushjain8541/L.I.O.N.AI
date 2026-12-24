@@ -65,6 +65,10 @@ export function Settings({ site, refresh, back, language, changeLanguage }: Prop
             'Site access hasn’t changed. You can still ask for a check.'}</p>}
         </section>
       )}
+      <section>
+        <a href="/circle.html" target="_blank" rel="noreferrer">{zh ? '信任圈' : 'Trusted Circle'}</a>
+        <p>{zh ? '邀请或移除可信联系人（可选）。' : 'Invite or remove a trusted contact. This is optional.'}</p>
+      </section>
     </main>
   );
 }

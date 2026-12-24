@@ -8,6 +8,7 @@ Read the [senior experience](../../docs/product/experience.md), [architecture](.
 - `site.ts` distinguishes explicit host permission from temporary `activeTab` access. `check.ts` exports `ask(site)` and `visibleRequest()`. The latter also runs as a standalone Chrome injection: keep its implementation self-contained. Only a category leaves the isolated world; never read or log values.
 - `entrypoints/background.ts` and `registration.ts` register `entrypoints/monitor.content.ts` at document start on explicitly granted hosts and detach it on revocation. The monitor keeps a transient field category, groups changes by animation frame and answers `lion:request`. Clean up listeners with the monitor on revocation. Keep new assessments in separate modules. Treat all page claims as untrusted.
 - `wxt.config.ts` owns Manifest V3 capabilities. Avoid broad required host permissions. The popup’s **I’ve been scammed** link opens the companion only on request; configure its origin through `WXT_COMPANION_URL`.
+- **Settings → Trusted Circle** opens the separate `entrypoints/circle` tab so closing the popup during email sign-in cannot lose the flow. `circle.ts` supplies the extension-only session to trusted pages and the worker. Keep it out of content scripts. See the [Circle walkthrough, configuration and browser helpers](../../packages/circle/CONTEXT.md). `pnpm --filter @lion/extension test:circle` covers the installed extension and mobile companion together.
 
 ## Checks
 
