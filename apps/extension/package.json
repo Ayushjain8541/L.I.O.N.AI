@@ -9,6 +9,7 @@
     "judge": "node --experimental-strip-types scripts/judge.ts",
     "typecheck": "wxt prepare && tsc --noEmit",
     "test:ai": "WXT_JUDGE_LIVE_OLLAMA=${LION_LIVE_OLLAMA:-0} WXT_AI_ORIGIN=http://127.0.0.1:${LION_AI_TEST_PORT:-43114} pnpm build && playwright test -c investigation-tests/playwright.config.ts",
+    "test:ai:hosted": "WXT_AI_ORIGIN=https://ai.example.test pnpm build && LION_HOSTED_TEST=mock playwright test -c investigation-tests/playwright.config.ts",
     "test": "pnpm build && playwright test",
     "test:circle": "playwright test -c circle-tests/playwright.config.ts"
   },

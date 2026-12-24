@@ -5,11 +5,20 @@ import { createInterface } from 'node:readline';
 import { chromium, type BrowserContext } from '@playwright/test';
 import { createDemo } from '../../demo/src/server.ts';
 import { startDemo } from '../../../packages/circle/demo/server.ts';
+import { recordingId, recordingOrigin } from '../recording.ts';
 
 // Only the explicit automated rehearsal answers prompts in this disposable profile.
 const check = process.argv.includes('--check');
 const pair = process.env.CIRCLE_DEMO === '1';
 const live = process.env.LION_LIVE_OLLAMA === '1';
+const recording = process.argv.includes('--recording');
+const hostedIndex = process.argv.indexOf('--hosted');
+if (recording && (hostedIndex !== -1 || pair || live)) throw new Error('Run --recording on its own.');
+const hosted = recording ? recordingOrigin : hostedIndex === -1 ? undefined : process.argv[hostedIndex + 1];
+if (hostedIndex !== -1 && (!hosted?.startsWith('https://') || !URL.canParse(hosted) ||
+    new URL(hosted).origin !== hosted || pair || live)) {
+  throw new Error('Use --hosted https://your-trusted-origin alone, without a trailing slash, Circle or Ollama.');
+}
 const rehearsal = process.argv.includes('--rehearse') ? await import('./rehearse.ts') : undefined;
 if (rehearsal && (check || !pair || !live)) {
   throw new Error('--rehearse requires CIRCLE_DEMO=1 and LION_LIVE_OLLAMA=1, without --check.');
@@ -24,6 +33,8 @@ let next: ChildProcess | undefined;
 let chrome: BrowserContext | undefined;
 const env = {
   PATH: process.env.PATH, HOME: process.env.HOME, TMPDIR: process.env.TMPDIR,
+  SystemRoot: process.env.SystemRoot, USERPROFILE: process.env.USERPROFILE, TEMP: process.env.TEMP,
+  LION_RECORDING: recording ? '1' : '0',
   NEXT_TELEMETRY_DISABLED: '1',
   NEXT_PUBLIC_SUPABASE_URL: '', NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY: '',
   WXT_SUPABASE_URL: '', WXT_SUPABASE_PUBLISHABLE_KEY: '', WXT_TRUTHGUARD_ORIGIN: '',
@@ -39,10 +50,11 @@ try {
       env: { ...env, NEXT_PUBLIC_CIRCLE_DEMO_URL: demoUrl }, stdio: 'inherit',
     });
   }
-  execFileSync('pnpm', ['build'], {
+  execFileSync(process.execPath, ['node_modules/wxt/bin/wxt.mjs', 'build'], {
     env: {
-      ...env, WXT_COMPANION_URL: pair || live ? origin : '', WXT_CIRCLE_DEMO_URL: demoUrl,
-      WXT_AI_ORIGIN: live ? origin : '', WXT_JUDGE_LIVE_OLLAMA: live ? '1' : '',
+      ...env, WXT_COMPANION_URL: hosted ?? (pair || live ? origin : ''), WXT_CIRCLE_DEMO_URL: demoUrl,
+      WXT_TRUTHGUARD_ORIGIN: hosted ?? '',
+      WXT_AI_ORIGIN: hosted ?? (live ? origin : ''), WXT_JUDGE_LIVE_OLLAMA: live ? '1' : '',
     },
     stdio: 'inherit',
   });
@@ -50,13 +62,14 @@ try {
   await once(bank, 'listening');
   const address = bank.address();
   if (!address || typeof address === 'string') throw new Error('Bank unavailable');
-  const path = resolve('.output/chrome-mv3');
+  const path = resolve(recording ? '.output/recording' : '.output/chrome-mv3');
   chrome = rehearsal ? await rehearsal.launch() : await chromium.launchPersistentContext('', {
     channel: 'chromium', headless: check, viewport: null,
     args: [`--disable-extensions-except=${path}`, `--load-extension=${path}`],
   });
   const worker = chrome.serviceWorkers()[0] ?? await chrome.waitForEvent('serviceworker', { timeout: 10_000 });
   const extension = new URL(worker.url());
+  if (recording && extension.hostname !== recordingId) throw new Error('Unexpected recording extension ID.');
   if (pair || live) {
     next = spawn(process.execPath, ['node_modules/next/dist/bin/next', 'start', '--hostname', host, '--port', String(port)], {
       cwd: '../companion', stdio: ['ignore', 'pipe', 'inherit'],
@@ -86,6 +99,18 @@ try {
   const judge = chrome.pages()[0]!;
   await judge.goto(new URL(`/judge.html?port=${address.port}`, extension).href);
   await judge.getByRole('button', { name: 'Allow simulator access' }).waitFor({ timeout: 5000 });
+  if (hosted) {
+    await judge.getByText(/AI off.*GPT-6 Luna/).waitFor({ timeout: 5000 });
+    if (check && recording) {
+      const [settings] = await Promise.all([
+        chrome.waitForEvent('page', { timeout: 5000 }),
+        judge.getByRole('link', { name: 'AI settings' }).click(),
+      ]);
+      await settings.getByLabel('AI demo pass').waitFor({ timeout: 5000 });
+      await settings.close();
+    }
+    console.log(`Hosted AI at ${hosted}. AI starts off. Use AI settings before recording to opt in.`);
+  }
   console.log(`Judge view ready. Independent simulated bank: ${bankOrigin}/ledger`);
   if (pair) {
     console.log(`Simulated Trusted Circle, push and email. Contact: ${origin}/circle`);

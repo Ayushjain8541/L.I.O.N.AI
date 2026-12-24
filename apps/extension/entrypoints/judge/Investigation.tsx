@@ -1,4 +1,4 @@
-import { aiConfigured } from '../../investigation/client';
+import { aiConfigured, hostedAi } from '../../investigation/client';
 import type { History, Reading } from './simulator';
 
 export function Investigation({ zh, counts: m, active, consent }: {
@@ -7,7 +7,8 @@ export function Investigation({ zh, counts: m, active, consent }: {
   const t = (en: string, cn: string) => zh ? cn : en;
   const unknown = t('Unknown', '未知');
   const live = import.meta.env.WXT_JUDGE_LIVE_OLLAMA;
-  const source = live === '1' ? t('Live Ollama configured · gemma2:9b', '已配置实时 Ollama · gemma2:9b')
+  const source = hostedAi ? t('Cloud configured · OpenAI GPT-6 Luna', '已配置云端服务 · OpenAI GPT-6 Luna')
+    : live === '1' ? t('Live Ollama configured · gemma2:9b', '已配置实时 Ollama · gemma2:9b')
     : live === '0' ? t('Controlled service · simulated calls', '模拟服务 · 模拟调用') : t('Unverified provider', '服务商未经核实');
   const status = !aiConfigured ? t('Local only', '仅本地检查')
     : consent ? t('AI enabled', 'AI 已开启') : t('AI off', 'AI 已关闭');
@@ -24,6 +25,7 @@ export function Investigation({ zh, counts: m, active, consent }: {
     <div className="line">
       <h2 id="investigation">{t('Investigation', '调查')}</h2>
       <p>{active && `${active} · `}{status}{aiConfigured && ` · ${source}`}</p>
+      {hostedAi && <a href="/popup.html#ai" target="_blank" rel="noreferrer">{t('AI settings', 'AI 设置')}</a>}
     </div>
     <dl>
       <div><dt>{t('Agent-selected checks', '智能体选择的检查')}</dt>

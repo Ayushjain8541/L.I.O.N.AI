@@ -60,9 +60,11 @@ rule checks for conflicting references and rechecks the current commitment
 and closed-review markers. The order and shared project
 digests have the same scope and expiry as the final invoice digest.
 
-The review worker aborts after 1.9 seconds and invalidates work on material
-changes. If Pay arrives during investigation, the existing 2.5-second hold
-applies. A failed check cannot release that click. A clarification needs a
+While the senior reads, the worker allows 1.9 seconds for a local investigation
+or 6.5 seconds for a hosted one. Material changes invalidate the work.
+Pay waits at most 1.8 seconds for a pending review, leaving time for local
+document checks within the existing 2.5-second hold.
+A failed check cannot release that click. A clarification needs a
 fresh Pay; an independently established diversion still stops. A timeout
 does not emit a cancellation incident.
 

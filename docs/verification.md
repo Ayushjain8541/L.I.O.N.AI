@@ -1,4 +1,4 @@
-# ForgeHacks verification · 24 December 2026
+# ForgeHacks verification · 25 December 2026
 
 **Can Madam Lim pay the contractor she intended?** In the [fictional renovation](product/singapore.md#renovation-a-diverted-instalment), the installed extension stopped the diverted submission. With a matching deposit history the same review paid once. This evidence applies to the supported simulator and the cases below. It cannot establish a prevention rate, human comprehension or readiness for real banking.
 
@@ -17,6 +17,7 @@ pnpm --filter @lion/extension judge --check
 
 # Optional controlled browser suites
 pnpm --filter @lion/extension test:ai
+pnpm --filter @lion/extension test:ai:hosted
 pnpm --filter @lion/extension test:circle
 CIRCLE_TEST_OTP=1 pnpm --filter @lion/extension test:circle
 CIRCLE_TEST_OTP=incomplete pnpm --filter @lion/extension test:circle
@@ -32,6 +33,26 @@ pnpm build
 ```
 
 Use free ports. The post-review pass used `COMPANION_TEST_PORT=47230`, `LION_AI_TEST_PORT=47233`, `CIRCLE_COMPANION_PORT=47226` and `CIRCLE_PORT=47225`. The judge allocates a separate bank port. Its launcher sets the extension ID and service origins for the same build. Keep these services on loopback. The final default build removes test configuration from generated apps. See [setup and manual replay](../README.md#full-judge-walkthrough), [local model requirements](../packages/investigation/CONTEXT.md#verification) and [Circle test modes](../packages/circle/CONTEXT.md#verification).
+
+## Hosted investigation · 25 December 2026
+
+The [private demo configuration](../packages/investigation/CONTEXT.md#hosted-demo) used the production Next.js companion on Vercel, GPT-6 Luna and a fresh Chrome for Testing profile. The bank, people, bills and CDC example were fictional. Email, family alerts and hosted sign-in were disabled. The extension sent only the three allowed fields for each request. Chrome performed the selected read, checked the evidence and made the payment decision locally.
+
+| Synthetic input | Result | Input / output tokens | Elapsed | Estimated US$ |
+| --- | --- | ---: | ---: | ---: |
+| CDC/mobile, local API to OpenAI | `cdc-mobile` | 99 / 12 | 2,991 ms | 0.000016 |
+| CDC/mobile, Chrome to Vercel | `cdc-mobile`, claim remained unverified | 99 / 12 | 3,320 ms | 0.000016 |
+| Initial handover, Chrome to Vercel | HTTP 200 at server; review expired before Chrome received usage | Unknown | Unknown | Unknown |
+| Handover after timing fix | `compare-instalment`, stopped, **0 requests / 0 debits**, S$50,000 | 201 / 14 | 2,003 ms | 0.000028 |
+| Delivery after timing fix | `compare-order`, **1 request / 1 debit**, S$31,600 | 200 / 12 | 1,565 ms | 0.000026 |
+
+The first time measures an HTTP round trip. Installed Ask measures through showing guidance. Installed payment times include bank navigation through API response, before Pay. The initial 1.9-second browser deadline also covered network overhead. A controlled 2.4-second response reproduced the missing document read. The hosted review now allows 6.5 seconds while reading, including a 5-second server budget. After Pay the extension waits up to 1.8 seconds for a pending review within the original 2.5-second hold. The delayed read and immediate Pay tests passed, as did the [live payment walkthrough](../apps/extension/investigation-tests/payments.live.spec.ts).
+
+The shared counter recorded **5 of 10** attempts including the local API check. The four reported estimates total US$0.000086. Allowing the maximum accepted estimate of US$0.000076 for the missing response gives US$0.000162. These figures use standard token prices. Actual billing was not verified.
+
+The deployed API returned 403 for a missing or wrong pass, 204 for preflight and valid pass verification, and 400 for a request with a fictional extra field. None reported a model call. Two simultaneous conditional writes using the last slot on a disposable private Blob counter produced one success and one precondition failure. The test counter was deleted. Controlled tests covered missing or corrupt storage, exhaustion, provider failure, consent revocation and Mandarin fallback. Live checks used the authorised extension ID and a shared presenter pass. Public multi-user access, human comprehension and real banking remain outside this demonstration.
+
+All six workspace builds and typechecks passed. **170 workspace tests** passed (40 service and simulator, 97 installed Chrome, 33 companion), plus **26 controlled Chrome AI tests** and **2 installed live cloud tests**. The [hosted judge launcher](../README.md#hosted-ai-demo) also passed its startup check with AI off. The production companion, recovery, Circle shell, OCR reader and both TruthGuard scheme routes returned HTTP 200. Eight bank display numbers and dial targets matched the linked ScamShield directory.
 
 ## Post-review verification · 24 December 2026
 
@@ -170,4 +191,4 @@ The [installed Chrome](../apps/extension/tests) and [mobile companion](../apps/c
 
 **Simulated or intercepted:** Financial sites, businesses, balances, calendar, identities, Auth and PostgREST adapter, hosted sign-in requests, device subscription, push and email acceptance, controlled model and evidence failures. No live credentials or personal data.
 
-**Unverified:** Vercel hosting, private gateway and quotas across processes, paid model billing, hosted Supabase/Auth/SMTP, real Web Push, OS notification display, Resend delivery and actual contact follow-up. No public deployment or submission. The UI’s generic AI consent mentions cloud use; the rehearsal selects only loopback Ollama. Live provider and human checks remain separate release work.
+**Unverified in the 24 December run:** Vercel hosting, private gateway and quotas across processes, paid model billing, hosted Supabase/Auth/SMTP, real Web Push, OS notification display, Resend delivery and actual contact follow-up. The rehearsal selected only loopback Ollama. See the separate [hosted results](#hosted-investigation--25-december-2026) above.

@@ -1,5 +1,7 @@
 import { defineConfig } from 'wxt';
+import { recordingKey } from './recording';
 
+const recording = process.env.LION_RECORDING === '1';
 const service = process.env.WXT_TRUTHGUARD_ORIGIN;
 if (service) {
   const url = new URL(service);
@@ -10,9 +12,11 @@ if (service) {
 }
 
 export default defineConfig({
+  ...(recording && { outDirTemplate: 'recording' }),
   modules: ['@wxt-dev/module-react', '@wxt-dev/auto-icons'],
   autoIcons: { baseIconPath: 'assets/icon.svg' },
   manifest: {
+    ...(recording && { key: recordingKey }),
     name: 'L.I.O.N.',
     description: 'Check what a page is asking you to do, on this device.',
     action: { default_title: 'L.I.O.N.' },

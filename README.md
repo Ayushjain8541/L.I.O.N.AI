@@ -2,6 +2,18 @@
 
 **L.I.O.N. helps older adults in Singapore stay independent online.** Designed for people aged 60 and above, it’s an intent-aware AI scam prevention agent that remembers what a senior is trying to accomplish and intervenes when an action conflicts with that goal.
 
+## Record the demo
+
+Download and extract this branch on the computer doing the recording. Install [Node.js 24 LTS with npm](https://nodejs.org/) and run this in the folder containing `demo.mjs`:
+
+```sh
+node demo.mjs
+```
+
+This installs dependencies and Chrome for Testing, opens a temporary browser profile and starts the fictional bank. Choose **Allow simulator access**. A and B work without a pass. For optional cloud AI, open **AI settings** in the judge tab before recording and enter the private recording pass there. Leave the terminal open. No manual extension setup, cloud account, email, family alerts or Ollama required.
+
+**[Recording guide: what to click, what to say, and how to reset](RECORDING.md)**. Run on a desktop with a visible browser. A remote coding environment can run `node demo.mjs --check` to test startup without showing a window or spending a model call.
+
 ## When every step looks legitimate
 
 A scam can unfold over weeks through familiar conversations, genuine websites and everyday payments. Checking each message or link in isolation can miss the one detail that changed. Seniors are left to spot it themselves, and family members cannot always be there to help.
@@ -38,6 +50,20 @@ This builds and loads the extension in a disposable Chrome for Testing profile a
 Each start resets the bank, this project and the measurements. Pairing, receipts for alerts, settings and any optional local incident records survive. Close Chrome or press Ctrl+C, then relaunch for a completely fresh run.
 
 **Optional checks:** Under **Why?**, open Trusted Circle or the recovery guide (start the companion for recovery). **Settings → Memory → Save cancelled payments locally** keeps the site, outcome and expiry for up to 30 days. To see an unresolved payment, confirm the first deposit and open `/review` in another tab on the same simulator. A different company without an invoice link prompts an independent check. Dismissing the guidance cannot send money. After checking, a new press of **Pay** is required.
+
+## Hosted AI demo
+
+For a [configured private deployment](packages/investigation/CONTEXT.md#hosted-demo), the presenter needs the authorised unpacked extension path and a demo pass. After the installation steps above, run this from that checkout, substituting the trusted companion origin:
+
+```sh
+pnpm --filter @lion/extension judge --hosted https://your-companion.example
+```
+
+The launcher opens a disposable browser and the fictional bank. It uses the hosted companion, TruthGuard and OpenAI GPT-6 Luna. No local model, email or family alerts are required. **Allow simulator access**, then open the L.I.O.N. toolbar icon → **Settings → AI demo pass → Allow AI checks**. Enter only the private pass. Keep it off screen. Closing Chrome or reloading the extension clears consent.
+
+**A and B** use local evidence. For a cloud comparison, choose **Reset & start C**, confirm the deposit, then **Bank ledger → Kitchen bills → Review handover payment**. Wait for **Final instalment** in the judge tab, return to the bank and press **Pay**. Expect a stop. Repeat C with **Review delivery payment** and look for **Appliance order**. This separate purchase should pay once. Each ambiguous review can use one shared attempt, even if it times out. Resetting the bank does not restore attempts.
+
+Only categories go to the investigation service. The extension checks the documents and recipient locally. If the service is unavailable, check the original paperwork independently. You can turn off AI to use the local clarification question.
 
 ## Full judge walkthrough
 

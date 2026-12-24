@@ -2,6 +2,8 @@ node_modules/
 .pnpm-store/
 .env
 .env.*
+recording-pass.txt
+ai-pass.txt
 !.env.example
 .DS_Store
 *.log
