@@ -1,0 +1,40 @@
+.circle-main {
+  max-width: 38rem;
+  margin-inline: auto;
+  padding: clamp(1rem, 4vw, 2rem);
+  color: #14392e;
+  font-size: 1.125rem;
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+}
+.circle-main h1 { font-size: 2rem; font-weight: 700; margin: 0 0 1rem; }
+.circle-main a { display: inline-flex; align-items: center; color: #164d3c; min-height: 3rem; margin-top: 1rem; text-decoration: underline; text-underline-offset: .24em; }
+.circle-main :focus-visible { outline: 3px solid #934500; outline-offset: 4px; }
+.circle fieldset { padding: 0; border: 0; margin: 0; min-width: 0; }
+.circle h2 { font-size: 1.4rem; font-weight: 650; margin: 0 0 .6rem; }
+.circle p, .circle label { display: block; margin: 0 0 .85rem; }
+.circle button, .circle input, .circle summary {
+  font: inherit;
+  font-weight: 600;
+  color: #164d3c;
+  cursor: pointer;
+  border-radius: .75rem;
+  min-height: 3rem;
+  padding: .6rem .9rem;
+}
+.circle input, .circle button {
+  box-sizing: border-box;
+  max-width: 100%;
+  border: 1px solid #164d3c;
+  background: #fff;
+  margin: .35rem .5rem .35rem 0;
+}
+.circle input { display: block; width: 100%; cursor: text; font-weight: 400; }
+.circle label { font-weight: 600; }
+.circle button:hover { background: #edf5ee; }
+.circle .circle-primary { display: block; width: 100%; background: #164d3c; color: white; padding-block: .85rem; }
+.circle .circle-primary:hover { background: #0c362a; }
+.circle button:disabled { opacity: .65; }
+.circle .circle-demo { background: #fff0cb; color: #603100; padding: .6rem 1rem; border-radius: .5rem; }
+.circle-terms { border-left: 4px solid #e29527; padding-left: 1rem; margin: 1rem 0 1.5rem; }
+.circle-account, .circle section + section { border-top: 1px solid #aec0b5; margin-top: 1.25rem; padding-top: 1.25rem; }

@@ -2,6 +2,7 @@ import { defineContentScript } from 'wxt/utils/define-content-script';
 import { visibleRequest } from '../check';
 import { protectDisclosures } from '../disclosure/protect';
 import { watchDeposit } from '../commitments/deposit';
+import { watchJourneys } from '../clarification/watch';
 
 export default defineContentScript({
   registration: 'runtime',
@@ -10,6 +11,7 @@ export default defineContentScript({
     const pattern = `${location.protocol}//${location.hostname}/*`;
     const disclosures = protectDisclosures();
     const stopDeposit = watchDeposit();
+    const stopJourneys = watchJourneys();
     let latest = visibleRequest();
     let frame = 0;
     function check() {
@@ -29,6 +31,7 @@ export default defineContentScript({
     function stop() {
       disclosures.stop();
       stopDeposit?.();
+      stopJourneys?.();
       observer.disconnect();
       cancelAnimationFrame(frame);
       chrome.runtime.onMessage.removeListener(receive);

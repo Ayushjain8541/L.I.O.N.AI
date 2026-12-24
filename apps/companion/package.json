@@ -10,6 +10,7 @@
     "test": "playwright test"
   },
   "dependencies": {
+    "@lion/circle": "workspace:*",
     "@fontsource-variable/public-sans": "5.3.1",
     "@lion/truthguard": "workspace:*",
     "@radix-ui/react-slot": "1.5.4",

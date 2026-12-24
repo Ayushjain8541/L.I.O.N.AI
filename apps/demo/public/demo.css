@@ -177,6 +177,12 @@ dd { font-weight: 550; text-align: right }
   .note .kitchen { aspect-ratio: 3; object-position: center 45% }
 }
 
+/* Marketplace */
+.market { --accent: #98375a; background: #fff7f8 }
+.market .brand i { border-radius: 50% 50% 50% 10% }
+.market dl:last-child > div { padding: .9rem; border-radius: .8rem; background: #f4f5f9 }
+.market dl:last-child > div:first-child { margin-bottom: .75rem; background: #fce6ed }
+
 /* Online banking */
 .bank { --ink: #122a4d; --accent: #1351bf; background: #f3f6fb }
 .bank .masthead { background: #0d2c59; color: white }
