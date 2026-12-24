@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { currentSite, type Site } from '../../site';
 import { saveLanguage, type Language } from '../../language';
+import { MemorySettings } from '../../commitments/MemorySettings';
 
 interface Props {
   site?: Site | null;
@@ -53,7 +54,11 @@ export function Settings({ site, refresh, back, language, changeLanguage }: Prop
         </select>
       </label>
       {saveFailed && <p role="alert">{zh ? '无法保存语言设置。' : 'I couldn’t save this language choice.'}</p>}
-      {site && (
+      {site?.guidanceOnly && (
+        <p>{zh ? 'L.I.O.N. 只会定期查阅公开指南，不会监控您在此网站的活动。' :
+          'L.I.O.N. refreshes public guidance here. Your visits are not monitored.'}</p>
+      )}
+      {site && !site.guidanceOnly && (
         <section>
           <h2>{zh ? '网站访问权限' : 'Site access'}</h2>
           <p>{zh ? `每次访问 ${site.hostname} 时，允许 L.I.O.N. 在此设备上检查网页请求。` :
@@ -65,6 +70,7 @@ export function Settings({ site, refresh, back, language, changeLanguage }: Prop
             'Site access hasn’t changed. You can still ask for a check.'}</p>}
         </section>
       )}
+      <MemorySettings zh={zh} />
       <section>
         <a href="/circle.html" target="_blank" rel="noreferrer">{zh ? '信任圈' : 'Trusted Circle'}</a>
         <p>{zh ? '邀请或移除可信联系人（可选）。' : 'Invite or remove a trusted contact. This is optional.'}</p>

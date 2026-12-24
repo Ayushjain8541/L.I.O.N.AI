@@ -48,3 +48,11 @@ footer { display: flex; align-items: center; flex-wrap: wrap; justify-content: s
 a { display: inline-flex; align-items: center; text-underline-offset: .2em; }
 select { display: block; width: 100%; margin-top: 8px; }
 section { padding: 18px 0 10px; }
+a.primary { border-radius: 12px; text-align: center; padding: 8px 14px; }
+summary { cursor: pointer; min-height: 48px; padding-top: 10px; font-weight: 600; }
+details { margin-top: 10px; }
+.choices { margin: 18px 0; display: flex; flex-wrap: wrap; gap: 12px; }
+textarea {
+  display: block; margin-top: 8px; border: 2px solid currentColor; border-radius: 10px;
+  width: 100%; resize: vertical; padding: 10px; font: inherit; color: inherit;
+}
