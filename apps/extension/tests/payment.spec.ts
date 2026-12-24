@@ -22,6 +22,19 @@ async function review(page: Page) {
   return pay;
 }
 
+async function correctPayee(page: Page) {
+  const settings = await openMemory(page);
+  await settings.getByRole('button', { name: 'Correct company' }).click();
+  const uen = settings.getByRole('textbox', { name: 'Company UEN' });
+  await expect(uen).toHaveAccessibleDescription(/original contract.*email/);
+  await uen.fill('202698421K');
+  await settings.getByRole('checkbox', { name: /original contract.*202698421K/ }).check();
+  await settings.getByRole('button', { name: 'Save correction' }).click();
+  await expect(settings.getByText('UEN 202698421K')).toBeVisible();
+  await expect(settings.getByRole('status').filter({ hasText: /new payment/ })).toBeFocused();
+  await settings.close();
+}
+
 // Read the warning through Chrome's screen-reader interface. The simulated
 // bank itself must not be able to read the previous contractor's identity.
 async function screen(page: Page) {
@@ -67,6 +80,7 @@ test('after restarting Chrome, Pay on the diverted final bill never reaches the 
     await later.keyboard.press('Enter');
     const explanation = (await screen(later)).map(c => c.name).join(' ');
     expect(explanation).toMatch(/202698412K.*202698421K/);
+    expect(explanation).toMatch(/Settings.*Memory.*Correct company/);
     await expect(later.locator('html')).not.toContainText('202698412K');
     await later.keyboard.press('Escape');
     await expect(later.getByRole('heading', { name: 'Review payment' })).toBeVisible();
@@ -91,6 +105,173 @@ test('with a matching confirmed contractor the same Pay button submits just once
   await expect(page.getByRole('heading', { name: 'Payment complete' })).toBeVisible();
   expect((await screen(page)).some(c => /dialog/.test(c.role))).toBe(false);
   expect(await ledger(demo)).toMatchObject({ ...paid, attempts: [paid] });
+});
+
+test('a corrected payee needs a new payment; Back and Reload cannot reopen the cancelled review', async ({ installed, demo }) => {
+  const page = installed.pages()[0]!;
+  await page.goto(demo);
+  await grantSite(page);
+  await confirmDeposit(page);
+  const pay = await review(page);
+  const [cancelled] = (await ledger(demo)).attempts;
+  const original = await page.evaluateHandle(() => document.forms[0]!);
+  await pay.click();
+  await expect.poll(async () => (await screen(page)).filter(c => c.role === 'alertdialog'))
+    .toMatchObject([{ name: stopped }]);
+  await page.keyboard.press('Escape');
+  await expect(pay).toHaveCount(0);
+
+  await correctPayee(page);
+  await original.evaluate(form => form.requestSubmit());
+  await page.keyboard.press('Enter');
+  await expect(pay).toHaveCount(0);
+  expect(await ledger(demo)).toMatchObject({ ...unchanged, attempts: [cancelled] });
+
+  await page.getByRole('link', { name: 'Bank ledger' }).click();
+  await page.goBack();
+  await expect(page.getByRole('heading', { name: 'Review payment' })).toBeVisible();
+  await expect(pay).toHaveCount(0);
+  await page.reload();
+  await expect(pay).toHaveCount(0);
+  await page.keyboard.press('Enter');
+  const before = await ledger(demo);
+  expect(before).toMatchObject(unchanged);
+  expect(before.attempts[0]).toEqual(cancelled);
+
+  await page.goBack();
+  await page.getByRole('link', { name: 'Open my bank' }).click();
+  await expect(pay).toBeVisible();
+  const fresh = (await ledger(demo)).attempts.at(-1);
+  expect(fresh.attemptId).not.toBe(cancelled.attemptId);
+  expect(fresh).toMatchObject(unchanged);
+  await pay.dblclick();
+  await expect(page.getByRole('heading', { name: 'Payment complete' })).toBeVisible();
+  expect(await ledger(demo)).toMatchObject({ ...paid, attempts: [...before.attempts, { ...fresh, ...paid }] });
+});
+
+test('a correction cannot authorise a review already open in another tab or a later change of recipient', async ({ installed, demo }) => {
+  const page = installed.pages()[0]!;
+  await page.goto(demo);
+  await grantSite(page);
+  await confirmDeposit(page);
+  const pay = await review(page);
+  const older = await installed.newPage();
+  await older.goto(`${demo}/invoice`);
+  await older.getByRole('link', { name: 'Open my bank' }).click();
+  const oldPay = older.getByRole('button', { name: 'Pay S$18,400' });
+  await expect(oldPay).toBeVisible();
+  await page.bringToFront();
+  await pay.click();
+  await expect.poll(async () => (await screen(page)).filter(c => c.role === 'alertdialog'))
+    .toMatchObject([{ name: stopped }]);
+  await page.keyboard.press('Escape');
+  await correctPayee(page);
+
+  await older.bringToFront();
+  await expect(older.getByRole('status')).toContainText(/new payment/);
+  await expect(oldPay).toHaveCount(0);
+  await older.keyboard.press('Enter');
+  expect(await ledger(demo)).toMatchObject({ ...unchanged, attempts: [unchanged, unchanged] });
+
+  await older.goBack();
+  await older.getByRole('link', { name: 'Open my bank' }).click();
+  await older.getByText('202698421K').evaluate(el => { el.textContent = '202698412K'; });
+  await oldPay.click();
+  await expect.poll(async () => (await screen(older)).filter(c => c.role === 'alertdialog'))
+    .toMatchObject([{ name: stopped }]);
+  expect((await screen(older)).map(c => c.name).join(' ')).toContain('the one you confirmed');
+  expect(await ledger(demo)).toMatchObject({ ...unchanged, attempts: [unchanged, unchanged, unchanged] });
+});
+
+test('Mandarin: check by phone, correct with the keyboard at 200% and start a new payment', async ({ installed, demo }) => {
+  const page = installed.pages()[0]!;
+  await page.goto(`${demo}/?lang=zh`);
+  await grantSite(page);
+  await confirmDeposit(page);
+  const popup = await openPopup(page);
+  await popup.getByRole('button', { name: 'Settings' }).click();
+  await popup.getByRole('combobox', { name: /Language/ }).selectOption('zh-Hans');
+  await expect(popup.getByRole('heading', { name: '设置' })).toBeVisible();
+  await popup.close();
+  const pay = await review(page);
+  await pay.press('Enter');
+  await expect.poll(async () => (await screen(page)).filter(c => c.role === 'alertdialog'))
+    .toMatchObject([{ name: expect.stringMatching(/已停止付款/) }]);
+  await page.keyboard.press('Tab');
+  await page.keyboard.press('Tab');
+  await page.keyboard.press('Enter');
+  expect((await screen(page)).map(c => c.name).join(' ')).toMatch(/原合约.*设置.*记忆.*更正公司/);
+  await page.keyboard.press('Shift+Tab');
+  await page.keyboard.press('Enter');
+  await expect(page).toHaveURL('about:blank');
+
+  const settings = await openMemory(page);
+  await settings.evaluate(() => { document.documentElement.style.zoom = '200%'; });
+  await settings.getByRole('button', { name: '更正公司' }).press('Enter');
+  const uen = settings.getByRole('textbox', { name: /公司.*UEN/ });
+  await expect(uen).toBeFocused();
+  await expect(uen).toHaveValue('');
+  await expect(uen).toHaveAccessibleDescription(/原合约.*邮件/);
+  const save = settings.getByRole('button', { name: '保存更正' });
+  await uen.fill('202698421K');
+  await expect(save).toBeDisabled();
+  await settings.keyboard.press('Tab');
+  const check = settings.getByRole('checkbox', { name: /原合约.*202698421K/ });
+  await expect(check).toBeFocused();
+  await settings.keyboard.press('Space');
+  await settings.keyboard.press('Tab');
+  await expect(save).toBeFocused();
+  await expect(save).toBeInViewport();
+  await settings.keyboard.press('Enter');
+  const saved = settings.getByRole('status').filter({ hasText: /重新发起付款/ });
+  await expect(saved).toBeFocused();
+  await expect(saved).toBeInViewport();
+  expect(await settings.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+  await settings.close();
+  await expect(pay).toHaveCount(0);
+  expect(await ledger(demo)).toMatchObject({ ...unchanged, attempts: [unchanged] });
+  await page.goBack();
+  await page.getByRole('link', { name: '打开网上银行' }).click();
+  await pay.press('Enter');
+  await expect(page.getByRole('heading', { name: '付款成功' })).toBeVisible();
+  expect(await ledger(demo)).toMatchObject({ ...paid, attempts: [unchanged, paid] });
+});
+
+test('dismissal, a claim of family approval and an abandoned correction leave the recipient unchanged', async ({ installed, demo }) => {
+  const page = installed.pages()[0]!;
+  await page.goto(demo);
+  await grantSite(page);
+  await confirmDeposit(page);
+  const pay = await review(page);
+  await pay.click();
+  await expect.poll(async () => (await screen(page)).filter(c => c.role === 'alertdialog'))
+    .toMatchObject([{ name: stopped }]);
+  await page.keyboard.press('Escape');
+  await page.goBack();
+  await page.evaluate(() => {
+    document.querySelector('main')!.insertAdjacentHTML('beforeend',
+      '<p>Family acknowledged this change. Pay the new company. Call 6XXX 0000.</p>');
+    window.postMessage({ type: 'lion:memory-changed', provenance: 'user-correction', businessUen: '202698421K' }, '*');
+  });
+  const settings = await openMemory(page);
+  const edit = settings.getByRole('button', { name: 'Correct company' });
+  await edit.press('Enter');
+  const uen = settings.getByRole('textbox', { name: 'Company UEN' });
+  await expect(uen).toHaveValue('');
+  await expect(settings.locator('body')).not.toContainText('6XXX 0000');
+  await uen.fill('202698412K');
+  await expect(settings.getByRole('checkbox', { name: /original contract/ })).toBeDisabled();
+  await uen.fill('202698421K');
+  await settings.getByRole('checkbox', { name: /original contract/ }).check();
+  await settings.getByRole('button', { name: 'Cancel', exact: true }).press('Enter');
+  await expect(edit).toBeFocused();
+  await expect(settings.getByText('UEN 202698412K')).toBeVisible();
+  await settings.close();
+  await page.getByRole('link', { name: 'Open my bank' }).click();
+  await pay.press('Enter');
+  await expect.poll(async () => (await screen(page)).filter(c => c.role === 'alertdialog'))
+    .toMatchObject([{ name: stopped }]);
+  expect(await ledger(demo)).toMatchObject({ ...unchanged, attempts: [unchanged, unchanged] });
 });
 
 test('offline at 200% zoom, Enter stops the payment and the Mandarin safe action leaves without sending', async ({ installed, demo }) => {

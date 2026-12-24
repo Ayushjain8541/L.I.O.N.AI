@@ -76,10 +76,14 @@ export async function confirmDeposit({ origin, projectRef, businessUen, amountSg
 export function correctCompany(entry: Commitment, businessUen: string) {
   return db.transaction('rw', commitments, controls, async () => {
     const current = await getCommitment(entry.origin, entry.projectRef);
-    if (current?.revision !== entry.revision || !isCompanyUen(businessUen)) throw new Error('Invalid correction');
+    if (current?.revision !== entry.revision || current.businessUen === businessUen || !isCompanyUen(businessUen)) {
+      throw new Error('Invalid correction');
+    }
+    const revision = crypto.randomUUID();
     await commitments.put({
-      ...current, businessUen, provenance: 'user-correction', revision: crypto.randomUUID(), confirmedAt: Date.now(),
+      ...current, businessUen, provenance: 'user-correction', revision, confirmedAt: Date.now(),
     });
+    return revision;
   });
 }
 
