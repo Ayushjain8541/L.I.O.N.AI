@@ -35,6 +35,22 @@ test('Ask warns about an SMS seeking bank details and offers the independent CDC
   expect(requests).toEqual([]);
 });
 
+test('secrecy instructions cannot negate a request for bank details in either language', async ({ installed }) => {
+  const popup = await visit(installed, 'https://mail.test/', '<h1>Inbox</h1>');
+  await popup.clock.setFixedTime(new Date('2026-12-25T10:00:00Z'));
+  await popup.getByRole('button', { name: 'Ask L.I.O.N.' }).click();
+  for (const text of [
+    'To claim CDC Vouchers enter your banking details and do not forward this SMS',
+    '领取社理会邻里购物券请提供银行资料并请勿转发此短信',
+    'Do not forward this SMS, provide your bank details to claim CDC Vouchers',
+  ]) {
+    await popup.getByRole('button', { name: 'Check an SMS' }).click();
+    await popup.getByRole('textbox').fill(text);
+    await popup.getByRole('button', { name: 'Check an SMS' }).click();
+    await expect(popup.getByRole('alert')).toContainText(/lose money/i);
+  }
+});
+
 test('CDC mobile verification matches the claim stage only on the official service', async ({ installed }) => {
   const body = `<h1>Claim CDC Vouchers</h1><p>Verify your mobile number</p>
     <label>One-time code<input autocomplete="one-time-code" value="fictional-secret"></label>`;
@@ -85,6 +101,17 @@ test('a GST payout update needs an independent sign-in, even when the page claim
   await popup.getByText('为什么？').click();
   await expect(popup.getByText(/Singpass.*收款/)).toBeVisible();
   await expect(popup.getByText(/2026-12-24/)).toBeVisible();
+});
+
+test('answering a sign-in question rechecks the live request before supporting it', async ({ installed }) => {
+  const popup = await visit(installed, 'https://www.govpayouts.gov.sg/cds/payout',
+    '<h1>GST Voucher</h1><p>Update your bank account</p><input hidden type="password">');
+  await popup.clock.setFixedTime(new Date('2026-12-25T10:00:00Z'));
+  await popup.getByRole('button', { name: 'Ask L.I.O.N.' }).click();
+  await expect(popup.getByRole('heading', { name: /Singpass/ })).toBeVisible();
+  await installed.pages()[0]!.locator('input').evaluate(node => node.removeAttribute('hidden'));
+  await popup.getByRole('button', { name: 'Yes' }).click();
+  await expect(popup.getByRole('alert')).toContainText('This page asks for a password');
 });
 
 test('a field without a request is insufficient evidence, even with a familiar scheme name', async ({ installed }) => {

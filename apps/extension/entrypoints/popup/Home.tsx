@@ -1,5 +1,5 @@
-import { useState } from 'react';
-import { ask, type Finding } from '../../check';
+import { useEffect, useRef, useState } from 'react';
+import { visibleRequest, type Finding } from '../../check';
 import { assessBenefit, extractBenefit, needsSignInCheck, type Assessment, type BenefitClaim } from '@lion/truthguard';
 import { BenefitAnswer, BenefitQuestion, SmsCheck } from './BenefitAnswer';
 import { guidanceService } from '../../guidance';
@@ -46,51 +46,96 @@ interface Clarification {
   local: Assessment;
 }
 
+async function observe(tabId: number) {
+  try {
+    const target = { tabId };
+    const [[claim], [field]] = await Promise.all([
+      chrome.scripting.executeScript({ target, func: extractBenefit }),
+      chrome.scripting.executeScript<[], ReturnType<typeof visibleRequest>>({ target, func: visibleRequest }),
+    ]);
+    if (!claim?.documentId || claim.documentId !== field?.documentId) return;
+    return { document: claim.documentId, claim: claim.result, field: field.result } as const;
+  } catch {
+    // Access or the active document may have changed.
+  }
+}
+
 export function Home({ site, language, openSettings }: Props) {
   const [answer, setAnswer] = useState<Finding | Assessment | BenefitClaim | Clarification | 'sms' | 'checking'>();
   const zh = language === 'zh-Hans';
   const companion = import.meta.env.WXT_COMPANION_URL || 'http://localhost:3000';
+  const source = useRef<Awaited<ReturnType<typeof observe>>>(undefined);
+  const running = useRef<AbortController | undefined>(undefined);
+  useEffect(() => () => running.current?.abort(), []);
 
-  async function checkBenefit(claim: BenefitClaim, signedInIndependently = false) {
+  async function current(signal: AbortSignal) {
+    if (!source.current || !site) return !signal.aborted; // Deliberately pasted SMS.
+    const fresh = await observe(site.tabId);
+    if (signal.aborted) return false;
+    if (JSON.stringify(fresh) === JSON.stringify(source.current)) return true;
+    running.current?.abort();
+    source.current = undefined;
+    setAnswer(fresh?.field ?? 'unavailable');
+    return false;
+  }
+
+  async function checkBenefit(claim: BenefitClaim, signedInIndependently = false, declined?: Assessment) {
+    running.current?.abort();
+    const controller = new AbortController();
+    running.current = controller;
+    const { signal } = controller;
     setAnswer('checking');
+    if (!await current(signal)) return;
+    if (declined) return setAnswer(declined);
+    // Only while an asynchronous check is outstanding. Re-read again at
+    // publication and before applying any answer, including a negative one.
+    const timer = source.current && setInterval(() => void current(signal), 200);
+    try {
+      const result = await investigate(claim, signedInIndependently, signal);
+      if (await current(signal)) setAnswer(result);
+    } finally {
+      if (timer) clearInterval(timer);
+      controller.abort();
+    }
+  }
+
+  async function investigate(claim: BenefitClaim, signedInIndependently: boolean, signal: AbortSignal) {
     const local = await assessBenefit(claim, language, { signedInIndependently, via: guidanceService });
-    if (local.finding !== 'insufficient' || claim.request !== 'unknown') return setAnswer(local);
+    if (local.finding !== 'insufficient' || claim.request !== 'unknown') return local;
     const facts = claim.scheme === 'cdc' && claim.detail === 'mobile' ?
       { kind: 'benefit', scheme: 'cdc', detail: 'mobile' } as const :
       claim.scheme === 'gst' && claim.detail === 'bank' ?
         { kind: 'benefit', scheme: 'gst', detail: 'bank' } as const : null;
-    const choice = facts && await chooseCheck(facts);
-    if (!choice) return setAnswer(local);
+    const choice = facts && await current(signal) && await chooseCheck(facts, signal);
+    if (!choice || !await current(signal)) return local;
     // Neither model selection nor an answer about intent can supply service
     // origin or sign-in evidence. Both checks stay unverified.
     const candidate: BenefitClaim = claim.scheme === 'cdc' ?
       { scheme: 'cdc', request: 'mobile' } : { scheme: 'gst', request: 'payout' };
-    if (choice.check === 'clarify') return setAnswer({ candidate, local });
+    if (choice.check === 'clarify') return { candidate, local };
     const result = await choice.read(() => assessBenefit(candidate, language, { via: guidanceService }));
-    setAnswer(result ?? local);
+    return result ?? local;
   }
 
   async function checkPage() {
     if (!site) return setAnswer('sms');
     setAnswer('checking');
-    const [frame] = await chrome.scripting.executeScript({
-      target: { tabId: site.tabId },
-      func: extractBenefit,
-    }).catch(() => []);
-    const claim = frame?.result;
-    if (!claim) setAnswer(await ask(site));
+    const frame = await observe(site.tabId);
+    source.current = frame;
+    const claim = frame?.claim;
+    if (!claim) setAnswer(frame?.field ?? 'unavailable');
     else if (needsSignInCheck(claim)) setAnswer(claim);
     else await checkBenefit(claim);
   }
 
   const back = () => setAnswer(undefined);
-  const sms = () => setAnswer('sms');
+  const sms = () => { source.current = undefined; setAnswer('sms'); };
   if (answer === 'checking') return <main><p role="status">{zh ? '正在检查请求…' : 'Checking the request…'}</p></main>;
   if (answer === 'sms') return <SmsCheck language={language} check={checkBenefit} back={back} />;
   if (typeof answer === 'object') {
     if ('candidate' in answer) {
       return <BenefitQuestion language={language} purpose={answer.candidate.scheme}
-        choose={(yes) => yes ? checkBenefit(answer.candidate) : setAnswer(answer.local)} />;
+        choose={(yes) => checkBenefit(answer.candidate, false, yes ? undefined : answer.local)} />;
     }
     if ('request' in answer) {
       return <BenefitQuestion language={language} purpose="sign-in"

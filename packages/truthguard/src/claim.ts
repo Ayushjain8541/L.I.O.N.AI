@@ -31,8 +31,13 @@ export function extractBenefit(message?: string, channel?: 'sms'): BenefitClaim 
   const bank = /bank(?:ing)? (?:account|details|information|credentials|login)|银行(?:账[户号]|资料|信息|详情)/i;
   const request = /\b(?:enter|provide|send|share|submit|key in|reply|verify|confirm|ask(?:s|ing)? for)\b|提供|填写|输入|提交|回复|发送/i;
   const warning = /\b(?:never|do not|don['’]t|will not)\b|绝不|不会|请勿|切勿/i;
-  const asksForBank = text.split(/[.!?。！？]/).some((sentence) =>
-    request.test(sentence) && bank.test(sentence) && !warning.test(sentence));
+  // Negation belongs to a request, not an entire message. A separate
+  // instruction to keep quiet must not hide an affirmative banking request.
+  const asksForBank = text.split(/[.!?。！？,;；]|\bbut\b|但是|但/i).some(clause => {
+    const verb = clause.search(request);
+    const detail = clause.search(bank);
+    return verb >= 0 && detail >= 0 && !warning.test(clause.slice(0, Math.max(verb, detail)));
+  });
   if (claim && sms && asksForBank) {
     return { scheme: 'cdc', request: 'sms-bank' };
   }

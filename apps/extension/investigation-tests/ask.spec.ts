@@ -114,6 +114,27 @@ test('even with consent, settled, mixed, truncated and sensitive requests get lo
   }
 });
 
+test('a new password request supersedes a pending AI check before its reply', async ({ installed }) => {
+  const popup = await visit(installed);
+  await consent(popup);
+  let release!: () => void;
+  const pending = new Promise<void>(resolve => { release = resolve; });
+  await installed.route(endpoint, async route => {
+    await pending;
+    await route.fulfill({ headers, json: { check: 'cdc-mobile', usage } }).catch(() => {});
+  });
+  const request = installed.waitForEvent('request', r => r.url() === endpoint);
+  await popup.getByRole('button', { name: 'Ask L.I.O.N.' }).click();
+  await request;
+  await installed.pages()[0]!.evaluate(() => document.body.insertAdjacentHTML('beforeend', '<input type=password>'));
+  try {
+    await expect(popup.getByRole('alert')).toContainText(/password/);
+  } finally {
+    release();
+  }
+  await expect(popup.getByRole('link', { name: /CDC/ })).toHaveCount(0);
+});
+
 test('bad, oversized and unavailable responses preserve local advice; no replay or verification', async ({ installed }) => {
   const popup = await visit(installed);
   await consent(popup);
