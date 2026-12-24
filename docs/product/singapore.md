@@ -8,6 +8,18 @@ description: Matched Singapore cases that distinguish intent, observed action an
 
 # Singapore cases — when the same action means different things
 
+## Renovation: a diverted instalment
+
+Madam Lim, 68, wants to pay the contractor who renovated her HDB flat. Weeks after paying the deposit, she receives the expected S$18,400 bill in a familiar email thread. She opens her usual banking site. The recipient’s name looks right, but the registered business differs from the one she agreed to pay.
+
+The [primary demonstration](https://github.com/Ayushjain8541/L.I.O.N.AI/issues/1) keeps the final payment screen identical and changes the earlier history:
+
+- **Confirmed commitment conflicts with the recipient:** when the bill is reliably linked to the same job and the critical criteria are met, cancel the supported simulated submission. Explain the switch and direct Madam Lim to call the number on her original contract.
+- **Confirmed commitment matches the recipient:** let the ordinary payment proceed quietly.
+- **Insufficient context:** avoid claiming that the recipient changed. A separate appliance purchase for the same flat may legitimately involve another company.
+
+The scenario is fictional. The [Singapore Police Force advisory on compromised email](https://www.police.gov.sg/media-hub/news/2026/12/20261202_police_advisory_on_business_email_compromise_scams) explains why changed payment instructions warrant independent verification.
+
 ## Carousell: an S$80 bicycle
 
 Use a fictional marketplace conversation and simulated transfer. The only difference between the first two runs is the earlier conversation. Both show the same recipient and **Send S$80** screen.

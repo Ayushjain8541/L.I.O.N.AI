@@ -20,9 +20,9 @@ Protection works without a chat prompt. Keep **Ask L.I.O.N.** available for “I
 | Uncertain relationship | Ask one short question if the answer could change the outcome. |
 | Suspicious | Describe the concern and offer a verified alternative. Let the user continue. |
 | High risk | Temporarily pause a supported action and explain its consequence. |
-| Critical incident | Require deliberate acknowledgement to override a supported pause. Offer urgent help and apply the sharing rule below. |
+| Critical incident | Cancel a supported, preventable attempt such as the [diverted instalment](singapore.md#renovation-a-diverted-instalment). Offer urgent help and apply the sharing rule below. |
 
-Use **Stop and leave**, **Contact someone I trust** (when paired) and **Get official help** as prominent actions. Keep **Continue anyway** secondary. The senior retains control; a family member cannot veto a transaction.
+Give the senior one clear primary action for the situation, such as **Leave payment**. Keep trusted and official help available on demand. **Continue anyway** requires deliberate acknowledgement and applies only to a reversible pause. A cancelled attempt stays cancelled. The senior can verify a genuine change independently and start a fresh payment. A family member cannot veto a transaction.
 
 When a pause is impossible or its outcome is unknown, say so. A page may transmit data before submission. Never tell someone a transfer was stopped just because a warning appeared.
 
