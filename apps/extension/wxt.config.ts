@@ -7,7 +7,7 @@ export default defineConfig({
     name: 'L.I.O.N.',
     description: 'Check what a page is asking you to do, on this device.',
     action: { default_title: 'L.I.O.N.' },
-    permissions: ['activeTab', 'scripting'],
+    permissions: ['activeTab', 'scripting', 'storage'],
     optional_host_permissions: ['https://*/*', 'http://*/*'],
   },
 });
