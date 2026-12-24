@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { currentSite, type Site } from '../../site';
 import { saveLanguage, type Language } from '../../language';
 import { MemorySettings } from '../../commitments/MemorySettings';
+import { AiSettings } from '../../investigation/AiSettings';
 
 interface Props {
   site?: Site | null;
@@ -71,6 +72,7 @@ export function Settings({ site, refresh, back, language, changeLanguage }: Prop
         </section>
       )}
       <MemorySettings zh={zh} />
+      <AiSettings zh={zh} />
     </main>
   );
 }

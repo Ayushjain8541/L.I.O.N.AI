@@ -4,6 +4,8 @@ For recovery and language changes, read the [senior experience](../../docs/produ
 
 ## Interfaces
 
+- `pages/api/investigate.ts` mounts the [consented investigation service](../../packages/investigation/CONTEXT.md) on Node for the extension. It is disabled without explicit server configuration. Keep provider credentials and the private gateway token server-side. The route relies on the raw HTTP body and peer address.
+
 - `/recovery` is public and accepts no incident data. The extension opens this path at `WXT_COMPANION_URL` (default `http://localhost:3000`). Keep the link free of query parameters. `/` redirects here until the companion home is added.
 - Add independent App Router pages beside `app/recovery`. Reuse `components/companion-header.tsx` with `en` or `zh-Hans`, and the wrapping, large-target shadcn/ui Button in `components/ui`. The lion in `public/lion.svg` mirrors the extension mark so each app builds independently.
 - `app/recovery/recovery.tsx` keeps the choice and language in the open page only. A Chinese browser starts in Simplified Chinese after hydration. The language button keeps the current step. Keep both translations in `copy.ts`. With scripts disabled the server-rendered page offers bank and police routes in both languages.
