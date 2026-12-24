@@ -19,7 +19,7 @@ function visible(element: Element) {
 
 // Reduce the request to categories here. Never inspect input values, serialize
 // the form or pass a page's wording on to the warning.
-function category(input: HTMLInputElement): Category | undefined {
+export function category(input: HTMLInputElement): Category | undefined {
   const label = [
     input.getAttribute('aria-label'), input.placeholder, input.autocomplete,
     ...Array.from(input.labels ?? []).filter(visible).map((item) => item.innerText),

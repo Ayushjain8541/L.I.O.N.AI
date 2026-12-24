@@ -1,6 +1,8 @@
 import { useEffect, useState } from 'react';
 import { clearMemory, correctCompany, forgetCommitment, readMemory, setMemoryEnabled } from './memory';
 import { isCompanyUen } from './deposit';
+import { DeliverySettings } from '../routines/DeliverySettings';
+import { resetOpenRoutines } from '../routines/memory';
 import './memory.css';
 
 function Correction({ zh, save, cancel }: { zh: boolean; save: (uen: string) => void; cancel: () => void }) {
@@ -40,10 +42,12 @@ export function MemorySettings({ zh }: { zh: boolean }) {
     readMemory().then(setMemory, () => setError(true));
   }, []);
   useEffect(() => {
-    if (!memory?.entries.length) return;
-    const next = Math.min(...memory.entries.map(entry => entry.expiresAt));
+    if (!memory) return;
+    const next = Math.min(...[...memory.entries, ...memory.history, ...memory.routines].map(entry => entry.expiresAt));
+    if (!Number.isFinite(next)) return;
     // Chrome clamps delays longer than a signed 32-bit integer.
     const timer = window.setTimeout(() => {
+      if (memory.routines.some(r => r.expiresAt <= Date.now())) void resetOpenRoutines();
       readMemory().then(setMemory, () => setError(true));
     }, Math.min(2_147_483_647, next - Date.now()));
     return () => clearTimeout(timer);
@@ -52,6 +56,12 @@ export function MemorySettings({ zh }: { zh: boolean }) {
   async function update(change: Promise<void>) {
     try {
       await change;
+      // Changing memory in the toolbar need not move focus on the page.
+      // Invite open reviews to recheck locally without sharing the change.
+      const url = ['*://localhost/*', '*://127.0.0.1/*'];
+      for (const tab of await chrome.tabs.query({ url }).catch(() => [])) {
+        if (tab.id != null) void chrome.tabs.sendMessage(tab.id, { type: 'lion:memory-changed' }).catch(() => {});
+      }
       setMemory(await readMemory());
       setEditing(undefined);
       setClearing(false);
@@ -67,8 +77,8 @@ export function MemorySettings({ zh }: { zh: boolean }) {
         {error && <p role="alert">{zh ? '请重新打开设置，查看能否读取或更改记忆。' : 'Please reopen Settings to check your saved memory.'}</p>}
         {memory && <>
           {!memory.enabled && <p role="status">{zh ? '记忆已关闭。不会使用或添加记忆。之前的记录将保留至到期。' :
-            'Memory is off. Nothing will be used or added. Saved instalments stay on this device until they expire.'}</p>}
-          <button onClick={() => update(setMemoryEnabled(!memory.enabled))}>
+            'Memory is off. Nothing will be used or added. Saved records stay on this device until they expire.'}</p>}
+          <button onClick={() => update(setMemoryEnabled(!memory.enabled).then(resetOpenRoutines))}>
             {memory.enabled ? (zh ? '关闭记忆' : 'Turn off memory') : (zh ? '开启记忆' : 'Turn on memory')}
           </button>
         </>}
@@ -92,12 +102,13 @@ export function MemorySettings({ zh }: { zh: boolean }) {
           </article>
         ))}
         {memory && (clearing ? <>
-          <p>{zh ? '清除此设备上所有待付尾款？' : 'Forget all instalments on this device?'}</p>
+          <p>{zh ? '清除此设备上所有记忆？' : 'Forget all saved memory on this device?'}</p>
           <div className="memory-actions">
             <button autoFocus onClick={() => setClearing(false)}>{zh ? '取消' : 'Cancel'}</button>
-            <button onClick={() => update(clearMemory())}>{zh ? '立即清除' : 'Clear now'}</button>
+            <button onClick={() => update(clearMemory().then(resetOpenRoutines))}>{zh ? '立即清除' : 'Clear now'}</button>
           </div>
         </> : <button className="plain" onClick={() => setClearing(true)}>{zh ? '清除所有记忆' : 'Clear all memory'}</button>)}
+        {memory?.enabled && <DeliverySettings zh={zh} saved={memory.routines} history={memory.history} update={update} />}
       </details>
     </section>
   );
