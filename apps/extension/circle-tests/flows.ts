@@ -1,0 +1,42 @@
+import type { Page } from '@playwright/test'
+import { expect, openPopup } from '../tests/chrome'
+
+export async function openLink(popup: Page, name: string) {
+  const [tab] = await Promise.all([
+    popup.context().waitForEvent('page', { timeout: 5000 }),
+    popup.getByRole('link', { name }).click().catch(error => {
+      // Chrome can dismiss the toolbar popup before the click resolves.
+      if (!popup.isClosed()) throw error
+    }),
+  ])
+  return tab
+}
+
+export async function openCircle(browser: Page) {
+  const popup = await openPopup(browser)
+  await popup.getByRole('button', { name: 'Settings' }).click()
+  return openLink(popup, 'Trusted Circle')
+}
+
+/** Pair through both installed surfaces in the English synthetic demo. */
+export async function pair(browser: Page, contact: Page) {
+  const senior = await openCircle(browser)
+  await expect(senior.getByText(/Local simulation/)).toBeVisible()
+  await senior.getByRole('button', { name: /senior@example.test/ }).click()
+  await expect(senior.getByText(/automatic alerts for critical incidents/i)).toBeVisible()
+  await expect(senior.getByText(/approve payments/)).toBeVisible()
+  await expect(senior.getByLabel('Contact’s email')).toHaveValue('contact@example.test')
+  await senior.getByRole('button', { name: 'Agree and invite' }).click()
+  await expect(senior.getByText(/Waiting for/)).toBeVisible()
+  await expect(senior.getByText(/\/circle$/)).toBeVisible()
+  await contact.goto('/circle')
+  await contact.getByRole('button', { name: /contact@example.test/ }).click()
+  await expect(contact.getByText(/automatic alerts for critical incidents/i)).toBeVisible()
+  await expect(contact.getByText(/approve payments/)).toBeVisible()
+  await expect(contact.getByText(/senior@example.test/)).toBeVisible()
+  await contact.getByRole('button', { name: 'Agree and accept' }).click()
+  await expect(contact.getByText(/Sharing is on/)).toBeVisible()
+  await senior.reload()
+  await expect(senior.getByText(/Sharing is on/)).toBeVisible()
+  return senior
+}
