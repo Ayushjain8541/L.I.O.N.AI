@@ -2,6 +2,8 @@
 
 import { useEffect, useRef, useState } from 'react'
 import { loadCircle, type Circle, type Membership, type Pair } from '@lion/circle'
+import { loadRequests, type Receipt } from '@lion/circle/requests'
+import { Help } from './Help'
 import { SignIn } from './SignIn'
 
 interface Props {
@@ -28,18 +30,26 @@ function Terms({ zh }: { zh: boolean }) {
 }
 
 type Change = (operation: () => PromiseLike<{ error: unknown }>) => void
+type Snapshot = Membership & { receipts: Receipt[] | null; revision: number }
 
 function Account({ membership, circle, companionOrigin, language, change }: Props & {
-  membership: Membership; circle: Circle; change: Change
+  membership: Snapshot; circle: Circle; change: Change
 }) {
   const zh = language === 'zh-Hans'
   const { client } = circle
-  const { outgoing, incoming } = membership
+  const { outgoing, incoming, receipts } = membership
   const remove = (pair: Pair) => change(() => client.rpc('circle_revoke', { pairing: pair.id }))
   const active = (pair: Pair) => (
     <>
       <h2>{zh ? '已开启分享' : 'Sharing is on'}</h2>
-      <p>{companionOrigin ? pair.contact_email : pair.senior_email}</p>
+      <p>{pair.senior_id === membership.user.id ? pair.contact_email : pair.senior_email}</p>
+      {receipts ? (
+        <Help key={membership.revision} circle={circle} pairing={pair.id} zh={zh}
+          senior={pair.senior_id === membership.user.id}
+          initial={receipts.find(r => r.pair_id === pair.id && r.kind === 'manual')} />
+      ) : <p role="alert">{zh
+        ? '无法查看求助信息。请刷新或直接致电。'
+        : 'Couldn’t check requests. Refresh or call directly.'}</p>}
       <p>{zh ? '退出登录不会停止分享。' : 'Signing out leaves sharing on.'}</p>
       <button onClick={() => remove(pair)}>{zh ? '停止分享' : 'Stop sharing'}</button>
       <details>
@@ -84,8 +94,9 @@ function Account({ membership, circle, companionOrigin, language, change }: Prop
       </>
     )
   }
-  if (!incoming.length) return <h2>{zh ? '没有邀请或配对' : 'No invitations or pairings'}</h2>
-  return incoming.map(pair => (
+  const pairs = outgoing?.accepted_at ? [outgoing, ...incoming] : incoming
+  if (!pairs.length) return <h2>{zh ? '没有邀请或配对' : 'No invitations or pairings'}</h2>
+  return pairs.map(pair => (
     <section key={pair.id}>
       {pair.accepted_at ? active(pair) : (
         <>
@@ -108,7 +119,7 @@ function Account({ membership, circle, companionOrigin, language, change }: Prop
 export function CirclePanel(props: Props) {
   const { circle, language, companionOrigin } = props
   const zh = language === 'zh-Hans'
-  const [membership, setMembership] = useState<Membership | null>(null)
+  const [membership, setMembership] = useState<Snapshot | null>(null)
   const [busy, setBusy] = useState(true)
   const [failed, setFailed] = useState(false)
   const latest = useRef(0)
@@ -121,7 +132,9 @@ export function CirclePanel(props: Props) {
     try {
       if (operation && (await operation()).error) throw new Error('Change failed')
       const next = await loadCircle(circle)
-      if (request === latest.current) setMembership(next)
+      const paired = next?.outgoing?.accepted_at || next?.incoming.some(pair => pair.accepted_at)
+      const receipts = paired ? await loadRequests(circle).catch(() => null) : []
+      if (request === latest.current) setMembership(next && { ...next, receipts, revision: request })
     } catch {
       if (request === latest.current) setFailed(true)
     } finally {

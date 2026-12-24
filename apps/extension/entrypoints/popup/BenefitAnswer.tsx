@@ -34,15 +34,27 @@ export function SmsCheck({ language, back, check }: SmsProps) {
   );
 }
 
-export function SignInQuestion({ language, choose }: { language: Language; choose: (yes: boolean) => void }) {
+interface QuestionProps {
+  language: Language;
+  purpose: 'sign-in' | 'cdc' | 'gst';
+  choose: (yes: boolean) => void;
+}
+
+export function BenefitQuestion({ language, purpose, choose }: QuestionProps) {
   const zh = language === 'zh-Hans';
   const question = useRef<HTMLHeadingElement>(null);
   useEffect(() => question.current?.focus(), []);
+  const prompts = {
+    'sign-in': zh ? '您是自己打开政府网站并用 Singpass 登录的吗？' :
+      'Did you open the government site yourself and sign in with Singpass?',
+    cdc: zh ? '您是要验证手机号码来领取社理会购物券吗？' :
+      'Are you verifying a mobile number to claim CDC Vouchers?',
+    gst: zh ? '您是要更新领取消费税补助券的银行账户吗？' :
+      'Are you updating the bank account for your GST Voucher payout?',
+  };
   return (
     <main>
-      <h2 ref={question} tabIndex={-1}>{zh ?
-        '您是自己打开政府网站并用 Singpass 登录的吗？' :
-        'Did you open the government site yourself and sign in with Singpass?'}</h2>
+      <h2 ref={question} tabIndex={-1}>{prompts[purpose]}</h2>
       <div className="choices">
         <button onClick={() => choose(true)}>{zh ? '是' : 'Yes'}</button>
         <button onClick={() => choose(false)}>{zh ? '不是' : 'No'}</button>

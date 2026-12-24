@@ -1,17 +1,21 @@
 export type BenefitClaim =
   | { scheme: 'cdc'; request: 'sms-bank' | 'mobile'; service?: 'redeem' }
   | { scheme: 'gst'; request: 'payout'; service?: 'govpayouts' }
-  | { scheme: 'gst' | 'cdc'; request: 'unknown' };
+  | { scheme: 'gst' | 'cdc'; request: 'unknown'; detail?: 'mobile' | 'bank' };
 
 // Also runs as a standalone chrome.scripting injection. Only categories leave
 // the isolated world. Never read form values, page links or URL parameters.
 export function extractBenefit(message?: string, channel?: 'sms'): BenefitClaim | null {
   let text = message?.slice(0, 8000) ?? '';
+  let complete = message !== undefined && message.length < 8000;
   if (message === undefined) {
     const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
     for (let i = 0; i < 1000 && text.length < 8000; i++) {
       const node = walker.nextNode();
-      if (!node) break;
+      if (!node) {
+        complete = true;
+        break;
+      }
       const parent = node.parentElement;
       if (!parent || parent.closest('textarea, select, script, style, [contenteditable]') ||
           !parent.checkVisibility({ visibilityProperty: true, opacityProperty: true })) continue;
@@ -48,6 +52,15 @@ export function extractBenefit(message?: string, channel?: 'sms'): BenefitClaim 
       scheme: 'cdc', request: 'mobile',
       service: origin === 'https://signup.redeem.gov.sg' ? 'redeem' : undefined,
     };
+  }
+  // Offer a category only for one unambiguous request in the bounded scan.
+  // This is still insufficient to establish the purpose, service or sign-in.
+  if (complete && cdc !== gst && !warning.test(text) &&
+      !/password|passcode|\botp\b|one.time code|密码|验证码/i.test(text) &&
+      (request.test(text) || /\bregister\b|登记|注册/i.test(text))) {
+    const phone = /\b(?:mobile|phone)\b|手机/i.test(text);
+    if (cdc && phone && !bank.test(text)) return { scheme: 'cdc', request: 'unknown', detail: 'mobile' };
+    if (gst && !phone && bank.test(text)) return { scheme: 'gst', request: 'unknown', detail: 'bank' };
   }
   return cdc || gst ? { scheme: cdc ? 'cdc' : 'gst', request: 'unknown' } : null;
 }

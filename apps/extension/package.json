@@ -7,11 +7,13 @@
     "dev": "wxt",
     "build": "wxt build",
     "typecheck": "wxt prepare && tsc --noEmit",
+    "test:ai": "WXT_AI_ORIGIN=http://127.0.0.1:${LION_AI_TEST_PORT:-43114} pnpm build && playwright test -c investigation-tests/playwright.config.ts",
     "test": "pnpm build && playwright test",
     "test:circle": "playwright test -c circle-tests/playwright.config.ts"
   },
   "dependencies": {
     "@lion/circle": "workspace:*",
+    "@lion/investigation": "workspace:*",
     "@lion/truthguard": "workspace:*",
     "dexie": "^4.4.7",
     "react": "^19.3.1",
