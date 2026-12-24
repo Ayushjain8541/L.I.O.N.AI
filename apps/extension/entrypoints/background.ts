@@ -2,6 +2,7 @@ import { defineBackground } from 'wxt/utils/define-background';
 import { refreshGuidance } from '@lion/truthguard';
 import { guidanceService } from '../guidance';
 import { syncSites } from '../registration';
+import { getLanguage } from '../language';
 
 export default defineBackground(() => {
   const alarm = 'lion-public-guidance';
@@ -11,6 +12,12 @@ export default defineBackground(() => {
   });
   void chrome.alarms.get(alarm).then((existing) => {
     if (!existing) return chrome.alarms.create(alarm, { periodInMinutes: 24 * 60 });
+  });
+
+  chrome.runtime.onMessage.addListener((message, _sender, respond) => {
+    if (message?.type !== 'lion:language') return;
+    void getLanguage().then(respond);
+    return true;
   });
 
   // Serialize Chrome's permission events so a quick revoke always wins.
