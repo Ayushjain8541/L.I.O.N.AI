@@ -25,6 +25,7 @@ const empty = {
   requests: 0, modelCalls: 0, failures: 0, elapsedMs: 0,
   inputTokens: 0, outputTokens: 0, estimatedMicroUsd: 0,
   'cdc-mobile': 0, 'gst-payout': 0, 'compare-instalment': 0, 'compare-order': 0, clarify: 0,
+  sameRecipient: 0, differentRecipient: 0, separateOrder: 0,
 };
 const measurements = db.table<typeof empty, string>('measurements');
 
@@ -44,6 +45,12 @@ async function record(delta: Partial<typeof empty>) {
     }
     await measurements.put(totals, 'totals');
   }).catch(() => {}); // Measurements are optional; never lose local guidance.
+}
+
+// Independent comparisons at submission. These totals cannot establish
+// cancellation or delivery, and never feed back into an assessment.
+export function recordPaymentCheck(check: 'sameRecipient' | 'differentRecipient' | 'separateOrder') {
+  return record({ [check]: 1 });
 }
 
 export async function hasAiConsent() {

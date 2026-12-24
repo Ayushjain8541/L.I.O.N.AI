@@ -1,5 +1,6 @@
 import { isSimulator, visible } from '../commitments/deposit';
-import { isReview, readBill, readPayment } from './bill';
+import { clarify } from '../clarification/question';
+import { isReview, readBill, readOrder, readPayment } from './bill';
 import { showIncomplete, showStop, showUncertain, showUnknown } from './warning';
 import type { Language } from '../language';
 import type { PaymentDecision } from './worker';
@@ -29,7 +30,8 @@ function observeInvoice() {
     const section = document.querySelector('main section');
     const final = ['Final invoice', '尾款发票'].includes(visible(section?.querySelector('h2') ?? null));
     const bill = final ? readBill(section) : undefined;
-    void chrome.runtime.sendMessage({ type: 'lion:invoice', bill }).catch(() => {});
+    const order = readOrder(document.querySelectorAll('main section')[1]);
+    void chrome.runtime.sendMessage({ type: 'lion:invoice', bill, order }).catch(() => {});
   }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', capture, { once: true });
   else capture();
@@ -67,6 +69,24 @@ export function protectPayment(onCancelled?: (incident: CancelledPayment) => voi
   let release: HTMLElement | undefined;
   let close: (() => void) | undefined;
   let observed: string | undefined;
+  let pendingReview: Promise<PaymentDecision | undefined> | undefined;
+  let investigated = false;
+  function invalidate() {
+    if (pendingReview && investigated) {
+      void chrome.runtime.sendMessage({ type: 'lion:abort-review' }).catch(() => {});
+    }
+    pendingReview = undefined;
+  }
+  function advise(result: PaymentDecision | undefined, bill: NonNullable<ReturnType<typeof readPayment>>) {
+    if (result?.outcome === 'clarify') {
+      close = clarify(result.language, 'renovation', bill.amountSgd, answer => {
+        if (answer === 'linked') return 'different-company';
+        if (answer === 'unsure') return 'unsure';
+        if (answer === 'change') return 'ask';
+        return 'quiet';
+      });
+    } else if (!result || result.outcome === 'unlinked') close = showUncertain(bill.activity === 'kitchen');
+  }
   function check() {
     if (attempted || document.readyState === 'loading') return;
     const form = document.querySelector<HTMLFormElement>('main form');
@@ -74,6 +94,7 @@ export function protectPayment(onCancelled?: (incident: CancelledPayment) => voi
     const signature = JSON.stringify(bill) ?? 'incomplete';
     if (observed === signature) return;
     observed = signature;
+    invalidate();
     close?.();
     close = undefined;
     if (bill === null) return;
@@ -81,14 +102,21 @@ export function protectPayment(onCancelled?: (incident: CancelledPayment) => voi
       close = showUncertain();
       return;
     }
-    void chrome.runtime.sendMessage({ type: 'lion:review', bill, review }).then((result: PaymentDecision | undefined) => {
+    // One opportunity per document, regardless of churn in the visible
+    // rows. All later comparisons and every submit are local.
+    const investigate = bill.activity === 'kitchen' && !investigated;
+    if (investigate) investigated = true;
+    const pending = chrome.runtime.sendMessage({ type: 'lion:review', bill, review, investigate }).catch(() => undefined);
+    pendingReview = pending;
+    void pending.then(result => {
+      if (pendingReview !== pending) return;
+      pendingReview = undefined;
       if (attempted || observed !== signature || !form?.isConnected) return;
-      if (result?.outcome === 'unlinked') close = showUncertain();
       if (result?.outcome === 'closed') {
         attempted = form;
         closeReview(form, result.language);
-      }
-    }).catch(() => {});
+      } else advise(result, bill);
+    });
   }
   function refresh() {
     observed = undefined;
@@ -127,6 +155,7 @@ export function protectPayment(onCancelled?: (incident: CancelledPayment) => voi
     event.stopImmediatePropagation();
     if (!event.defaultPrevented || !navigator.userActivation.isActive || !submitter || submitter !== activated) return;
     activated = undefined;
+    if (bill.activity === 'kitchen') check();
     attempted = form;
     close?.();
     const deadline = performance.now() + checkLimitMs;
@@ -141,6 +170,7 @@ export function protectPayment(onCancelled?: (incident: CancelledPayment) => voi
       abandon = undefined;
     }
     function cancel(bypassed = false) {
+      invalidate();
       finish();
       if (!bypassed) discard(form);
     }
@@ -150,7 +180,19 @@ export function protectPayment(onCancelled?: (incident: CancelledPayment) => voi
       close = showIncomplete(language);
     }
     abandon = cancel;
-    void chrome.runtime.sendMessage({ type: 'lion:payment', bill, review }).then((result: PaymentDecision | undefined) => {
+    async function assess() {
+      const pending = bill?.activity === 'kitchen' ? pendingReview : undefined;
+      const advice = await pending;
+      if (abandon !== cancel || performance.now() >= deadline) return;
+      const result: PaymentDecision | undefined = await chrome.runtime.sendMessage({ type: 'lion:payment', bill, review });
+      if (!pending || result?.outcome === 'cancel' || result?.outcome === 'closed') return result;
+      if (advice?.outcome === 'clarify') return advice;
+      if (advice?.outcome === 'quiet' && result?.outcome === 'quiet') return result;
+      // A failed check cannot release a held click, even when local evidence
+      // would have allowed a new appliance payment.
+      return;
+    }
+    void assess().then((result: PaymentDecision | undefined) => {
       if (abandon !== cancel) return;
       if (performance.now() >= deadline || !form.isConnected || changes.takeRecords().length ||
           JSON.stringify(bill) !== JSON.stringify(readPayment(form, submitter))) return incomplete();
@@ -165,6 +207,12 @@ export function protectPayment(onCancelled?: (incident: CancelledPayment) => voi
           incidentId: crypto.randomUUID(), at: Date.now(),
           concern: 'payment-diversion', action: 'transfer', outcome: 'cancelled',
         });
+      } else if (result?.outcome === 'clarify') {
+        // The click is spent. A reply can only give guidance. Paying will
+        // require another native activation and a fresh commitment check.
+        finish();
+        attempted = undefined;
+        advise(result, bill);
       } else if (result?.outcome === 'quiet' || result?.outcome === 'unlinked') {
         finish();
         // Admit only the synchronous native event for this very button.
@@ -189,7 +237,7 @@ export function protectPayment(onCancelled?: (incident: CancelledPayment) => voi
     close?.();
     close = showUnknown(language);
   }
-  const leave = () => abandon?.();
+  const leave = () => { invalidate(); abandon?.(); };
   chrome.runtime.onMessage.addListener(changed);
   window.addEventListener('pageshow', restored);
   window.addEventListener('click', activate, true);
@@ -200,7 +248,7 @@ export function protectPayment(onCancelled?: (incident: CancelledPayment) => voi
   check();
   function stop() {
     observed = undefined;
-    abandon?.();
+    leave();
     chrome.runtime.onMessage.removeListener(changed);
     window.removeEventListener('pageshow', restored);
     window.removeEventListener('click', activate, true);
