@@ -4,11 +4,18 @@ For recovery and language changes, read the [senior experience](../../docs/produ
 
 ## Interfaces
 
-- `/recovery` is public and accepts no incident data. The extension opens this path at `WXT_COMPANION_URL` (default `http://localhost:3000`). Keep the link free of query parameters. `/` redirects here until the companion home is added.
+- `/` is the public, explicit message and link checker. It needs no account, extension, contact, model or clipboard permission.
+- `/recovery` is public and accepts no incident data. The extension opens this path at `WXT_COMPANION_URL` (default `http://localhost:3000`). Keep the link free of query parameters. From the checker only, a local `#en` or `#zh-Hans` fragment keeps the chosen language.
 - `/circle` is the invited contact's inbox. `lib/circle.ts` provides the browser's authenticated Supabase client. `next.config.ts` prevents framing the consent screen. See [Trusted Circle](../../packages/circle/CONTEXT.md) for synthetic accounts, hosted email-code setup, reusable flows and `pnpm --filter @lion/extension test:circle`. Keep `/recovery` independent of account and sharing state.
 - Add independent App Router pages beside `app/recovery`. Reuse `components/companion-header.tsx` with `en` or `zh-Hans`, and the wrapping, large-target shadcn/ui Button in `components/ui`. The lion in `public/lion.svg` mirrors the extension mark so each app builds independently.
 - `app/recovery/recovery.tsx` keeps the choice and language in the open page only. A Chinese browser starts in Simplified Chinese after hydration. The language button keeps the current step. Keep both translations in `copy.ts`. With scripts disabled the server-rendered page offers bank and police routes in both languages.
 - Never collect evidence, send the choice, dial automatically, or imply that a bank, police or family member has been contacted. Once loaded the guidance works without a connection; opening external sources requires connectivity. The suspicious-app path displays numbers for use on a different phone.
+
+## Private mobile checks
+
+- `app/check/checker.tsx` owns the language, entry view and explicit `check(text)` action. Keep raw text in the unnamed, uncontrolled input only. Clear it on submission, clearing or leaving. The entry view accepts up to 8,000 characters, matching [TruthGuard](../../packages/truthguard/CONTEXT.md). Add a screenshot picker as a secondary input beside the paste control here. Call `check(text)` only for legible, deliberately shared text that passes `messageStatus`; handle unclear readings and cancellation locally before submission.
+- `app/check/submission.ts` strips embedded links before extracting a claim. A link alone can suggest a scheme from the host or path only. No submission establishes a service origin or sign-in. Never render, prefetch or log a pasted destination. `check-result.tsx` keeps only categories and public guidance. For a request for banking details, show the precaution without assuming which app delivered it; keep the official SMS scope in **Why?**. Unknown messages lead to the independent ScamShield helpline page.
+- `app/api/truthguard/route.ts` exposes the shared public GET handler. On expiry the client requests only `/api/truthguard?scheme=cdc` or `?scheme=gst`, without credentials or referrer. The server checks pinned statements and links. Rate-limit this endpoint at deployment; allow outbound HTTPS to `vouchers.cdc.gov.sg` and `www.govbenefits.gov.sg`. After loading, checks work offline; expired evidence stays uncertain on failure. Opening official links or a new page requires connectivity.
 
 ## Checking Singapore guidance
 
@@ -25,7 +32,7 @@ pnpm install --frozen-lockfile
 pnpm --filter @lion/companion dev
 ```
 
-Open `http://localhost:3000/recovery`. No environment keys, sign-in or other running package is required. To check a production build separately:
+Open `http://localhost:3000/` or `http://localhost:3000/recovery`. No environment keys, sign-in or other running package is required for these pages. To check a production build separately:
 
 ```sh
 pnpm --filter @lion/companion exec playwright install chromium --no-shell
@@ -35,3 +42,5 @@ pnpm --filter @lion/companion test
 ```
 
 The test command builds and serves the app on loopback port `43103` (`COMPANION_TEST_PORT` overrides it). Keep `playwright-core`, the axe peer dependency, at the same version as `@playwright/test`. The journeys exercise mobile touch, keyboard and focus, large text, narrow layouts, an axe scan, bilingual fallback, offline choices and expiry. They inspect dial links and intercept police navigation. Never place real calls or file reports during tests.
+
+Use `pnpm --filter @lion/companion test tests/check.spec.ts` for the checker and its traffic. With the dev server running, `curl 'http://localhost:3000/api/truthguard?scheme=cdc'` and the same command for `gst` exercise live public sources. Expect the CDC advisory and FAQ, and the GST Voucher guide, respectively. Treat a missing confirmation as unavailable evidence.

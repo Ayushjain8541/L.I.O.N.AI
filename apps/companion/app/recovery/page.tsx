@@ -13,7 +13,7 @@ export const metadata: Metadata = {
 export default function RecoveryPage() {
   return (
     <>
-      <div className="@container/recovery [@media(scripting:none)]:hidden">
+      <div className="@container/companion [@media(scripting:none)]:hidden">
         <Recovery />
       </div>
       <noscript>
