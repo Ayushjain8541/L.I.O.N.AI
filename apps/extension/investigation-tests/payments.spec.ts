@@ -305,3 +305,19 @@ test('a missing invoice link leaves the purchase unverified; uncertainty alone c
   await expect(page.getByRole('heading', { name: 'Payment complete' })).toBeVisible();
   expect(await ledger(demo)).toMatchObject({ requestCount: 1, debitCount: 1 });
 });
+
+test('a shared invoice number cannot reliably link a generic kitchen transfer to either purchase', async ({ installed, demo }) => {
+  const page = installed.pages()[0]!;
+  await setup(page, demo);
+  let requests = 0;
+  await installed.route(endpoint, async route => { ++requests; await route.abort(); });
+  await page.goto(`${demo}/invoice?folder=kitchen`);
+  await page.getByText('INV-2607-03').evaluate(el => { el.textContent = 'INV-2607-02'; });
+  await page.getByRole('link', { name: 'Review handover payment' }).click();
+  await expect.poll(() => dialogs(page)).toEqual(['I can’t check this payment']);
+  await page.keyboard.press('Escape');
+  await page.getByRole('button', { name: 'Pay S$18,400' }).click();
+  await expect(page.getByRole('heading', { name: 'Payment complete' })).toBeVisible();
+  expect(requests).toBe(0);
+  expect(await ledger(demo)).toMatchObject({ requestCount: 1, debitCount: 1 });
+});

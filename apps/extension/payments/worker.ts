@@ -40,11 +40,11 @@ async function observe(key: string, origin: string, bill?: Bill, order?: Referen
   const { enabled, version } = await memoryControl();
   if (!enabled) return;
   const pair = order && validReference(order) && order.projectRef === bill.projectRef &&
-    order.amountSgd === bill.amountSgd && order.invoice !== bill.invoice;
+    order.amountSgd === bill.amountSgd;
   const evidence = {
     digest: await fingerprint(origin, version, bill), at: Date.now(),
     kitchen: pair ? await kitchen(origin, version, bill) : undefined,
-    order: pair ? await appliance(origin, version, order) : undefined,
+    order: pair && order.invoice !== bill.invoice ? await appliance(origin, version, order) : undefined,
   };
   await chrome.storage.session.set({ [key]: evidence });
 }
@@ -95,7 +95,10 @@ export async function assessInstalment(
   const evidence = session[key] as Evidence | undefined;
   if (!evidence || evidence.at > Date.now() || Date.now() - evidence.at > maxAge) return insufficient;
   const instalment = async () => evidence.digest === await fingerprint(origin, version, bill);
-  if (payment.activity === 'kitchen' && evidence.order && evidence.kitchen === await kitchen(origin, version, payment)) {
+  if (payment.activity === 'kitchen' && evidence.kitchen === await kitchen(origin, version, payment)) {
+    // A shared reference cannot distinguish two purchases. An explicit
+    // final-instalment review still follows its own milestone evidence.
+    if (!evidence.order) return insufficient;
     const order = async () => evidence.order === await appliance(origin, version, payment);
     if (stage === 'review' && signal && await hasAiConsent()) {
       const choice = await chooseCheck({
