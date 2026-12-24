@@ -1,5 +1,7 @@
-import Dexie from 'dexie';
+import { controls, db, memoryControl } from '../memory';
+import { disclosures, routines } from '../routines/memory';
 import { isCompanyUen, isSimulator, type Deposit } from './deposit';
+export { clearMemory, memoryControl, setMemoryEnabled } from '../memory';
 
 interface Instalment extends Omit<Deposit, 'depositSgd'> {
   origin: string;
@@ -19,35 +21,19 @@ export interface Commitment extends Instalment {
   expiresAt: number;
 }
 
-const db = new Dexie('lion-memory');
-db.version(1).stores({ commitments: '[origin+projectRef],expiresAt', controls: '' });
 const commitments = db.table<Commitment, [string, string]>('commitments');
-const controls = db.table<{ enabled: boolean; version: number }, string>('controls');
-
-export async function memoryControl() {
-  return (await controls.get('memory')) ?? { enabled: true, version: 0 };
-}
-
-export function setMemoryEnabled(enabled: boolean) {
-  return db.transaction('rw', controls, async () => {
-    const { version } = await memoryControl();
-    await controls.put({ enabled, version: version + 1 }, 'memory');
-  });
-}
-
-export function clearMemory() {
-  return db.transaction('rw', commitments, controls, async () => {
-    await commitments.clear();
-    const { enabled, version } = await memoryControl();
-    await controls.put({ enabled, version: version + 1 }, 'memory');
-  });
-}
 
 export function readMemory() {
-  return db.transaction('rw', commitments, controls, async () => {
+  return db.transaction('rw', [commitments, controls, disclosures, routines], async () => {
     const { enabled } = await memoryControl();
     await commitments.where('expiresAt').belowOrEqual(Date.now()).delete();
-    return { enabled, entries: enabled ? await commitments.toArray() : [] };
+    await disclosures.where('expiresAt').belowOrEqual(Date.now()).delete();
+    await routines.where('expiresAt').belowOrEqual(Date.now()).delete();
+    return {
+      enabled, entries: enabled ? await commitments.toArray() : [],
+      history: enabled ? await disclosures.orderBy('expiresAt').reverse().toArray() : [],
+      routines: enabled ? await routines.toArray() : [],
+    };
   });
 }
 
