@@ -80,6 +80,29 @@ test("a blurred request still needs clarification when the remaining words look 
   await expect(page.getByRole("heading", { level: 1 })).not.toContainText(/lose money/i);
 });
 
+test("on a slow first visit the screenshot button only becomes available when Enter can open the picker", async ({ page }) => {
+  const scripts = Promise.withResolvers<void>();
+  await page.route(/\.js(?:\?|$)/, async route => {
+    await scripts.promise;
+    await route.continue();
+  });
+  const button = page.getByRole("button", { name: "Check a screenshot" });
+  try {
+    await page.goto("/", { waitUntil: "commit" });
+    await expect(button).toBeVisible();
+    await expect(page.getByRole("link", { name: "I’ve been scammed" })).toBeVisible();
+    await expect(button).toBeDisabled({ timeout: 1000 });
+    await expect(page.getByRole("textbox")).toBeDisabled();
+  } finally {
+    scripts.resolve();
+  }
+  await expect(button).toBeEnabled();
+  await expect(page.getByRole("textbox")).toBeEditable();
+  const picker = page.waitForEvent("filechooser");
+  await button.press("Enter");
+  await (await picker).setFiles([]);
+});
+
 test("a keyboard user can cancel a slow check and start again at 200% text size", async ({ browser, page, context }) => {
   const file = await screenshot(browser, message);
   await page.setViewportSize({ width: 320, height: 568 });
@@ -88,6 +111,7 @@ test("a keyboard user can cancel a slow check and start again at 200% text size"
   const pending = Promise.withResolvers<Route>();
   await context.route("**/ocr/reader.js", route => pending.resolve(route), { times: 1 });
   const input = page.getByRole("textbox");
+  await expect(input).toBeEditable();
   await input.focus();
   await page.keyboard.press("Tab");
   const button = page.getByRole("button", { name: "Check a screenshot" });

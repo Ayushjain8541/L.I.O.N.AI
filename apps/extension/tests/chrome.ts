@@ -1,13 +1,15 @@
 import { resolve } from 'node:path';
 import { chromium, test as base, type BrowserContext, type Page } from '@playwright/test';
 
-export async function launchExtension(profile: string) {
+export async function launchExtension(profile: string, options: { hasTouch?: boolean; args?: string[] } = {}) {
   // Chrome labels real toolbar popups as "other" targets.
   process.env.PW_CHROMIUM_ATTACH_TO_OTHER = '1';
   const path = resolve('.output/chrome-mv3');
   return chromium.launchPersistentContext(profile, {
     channel: 'chromium',
+    hasTouch: options.hasTouch,
     args: [
+      ...(options.args ?? []),
       '--enable-unsafe-extension-debugging',
       `--disable-extensions-except=${path}`,
       `--load-extension=${path}`,
@@ -67,6 +69,20 @@ export async function grantSite(page: Page) {
   await popup.getByRole('button', { name: 'Allow site access' }).click();
   await popup.getByRole('button', { name: 'Turn off site access' }).waitFor();
   await popup.close();
+}
+
+// Closed-shadow warnings are exposed to assistive technology, not page scripts.
+export async function screen(page: Page) {
+  const session = await page.context().newCDPSession(page);
+  try {
+    const { nodes } = await session.send('Accessibility.getFullAXTree');
+    return nodes.filter(node => !node.ignored).map(node => ({
+      role: node.role?.value, name: node.name?.value,
+      focused: node.properties?.some(p => p.name === 'focused' && p.value.value),
+    }));
+  } finally {
+    await session.detach();
+  }
 }
 
 export const test = base.extend<{ installed: BrowserContext }>({

@@ -11,6 +11,8 @@ import { readScreenshot, type ScreenshotError } from "./screenshot";
 import { messageStatus, readSubmission, type Submission } from "./submission";
 
 export function Checker() {
+  // Server-rendered controls must not accept input until their handlers are attached.
+  const [ready, setReady] = useState(false);
   const [language, setLanguage] = useState<Language>("en");
   const text = copy[language];
   const [status, setStatus] = useState<ReturnType<typeof messageStatus>>("empty");
@@ -56,6 +58,7 @@ export function Checker() {
 
   useEffect(() => {
     if (/^zh(?:-|$)/i.test(navigator.language)) setLanguage("zh-Hans");
+    setReady(true);
     function clear() {
       stopReading();
       clearInput();
@@ -111,7 +114,7 @@ export function Checker() {
               </p>
             )}
             <textarea
-              id="message" ref={input} rows={5}
+              id="message" ref={input} rows={5} disabled={!ready}
               aria-describedby={status === "tooLong" ? "length-error privacy" : "privacy"}
               aria-invalid={status === "tooLong"} translate="no"
               autoComplete="off" autoCorrect="off" autoCapitalize="off" spellCheck={false}
@@ -142,7 +145,7 @@ export function Checker() {
                     if (file) void checkScreenshot(file);
                   }}
                 />
-                <Button className="mt-3 w-full" variant="outline" onClick={() => picker.current?.click()}>
+                <Button className="mt-3 w-full" variant="outline" disabled={!ready} onClick={() => picker.current?.click()}>
                   <ImageIcon aria-hidden /> {text.screenshot}
                 </Button>
               </>

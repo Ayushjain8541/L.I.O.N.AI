@@ -8,7 +8,7 @@ A scam can unfold over weeks through familiar conversations, genuine websites an
 
 **What if the bank is genuine, the bill is expected and the amount is right, but the money is going to the wrong company?**
 
-In our [fictional renovation scenario](docs/product/singapore.md#renovation-a-diverted-instalment), Madam Lim, 68, is about to pay S$18,400. The clue is on a deposit receipt from weeks ago. The [planned demo](https://github.com/Ayushjain8541/L.I.O.N.AI/issues/1) shows how L.I.O.N. uses that earlier commitment to stop the diverted payment in a simulated bank.
+In our [fictional renovation scenario](docs/product/singapore.md#renovation-a-diverted-instalment), Madam Lim, 68, wants to pay the contractor who finished her kitchen. The clue is on a deposit receipt from three weeks ago. L.I.O.N. remembers which business she agreed to pay and stops the diverted **S$18,400** in a simulated bank.
 
 ## How L.I.O.N. helps
 
@@ -16,36 +16,64 @@ In our [fictional renovation scenario](docs/product/singapore.md#renovation-a-di
 2. **Reason** about what the next action would do. If the connection is unclear, ask one short question.
 3. **Intervene** while there is still time to act. Explain the risk in plain language and offer one clear next step.
 
-The browser extension works quietly on permitted sites. Seniors can choose to involve a trusted contact and retain control over what they share.
+The extension works quietly on permitted sites. No account, chat, AI service or family member is required for the stop. This build intercepts a specific simulated payment form. Other submission paths can bypass it. Silence never guarantees safety.
 
-## Run the Chrome extension
+## Try it in Chrome
 
-Use Node.js 22.13+ and pnpm 10.34.10. From the repository root:
+Use a clean checkout, Node.js 22.13+ and pnpm 10.34.10. **No pnpm?** Replace `pnpm` in any command with `npx --yes pnpm@10.34.10`. No global install needed. From the repository root in a POSIX shell:
 
 ```sh
 pnpm install --frozen-lockfile
-pnpm --filter @lion/extension build
 pnpm --filter @lion/extension exec playwright install chromium --no-shell
-pnpm --filter @lion/extension test
+pnpm --filter @lion/extension judge
 ```
 
-The smoke tests build and install the extension in a fresh Chrome for Testing profile. For a manual check:
+This builds and loads the extension in a disposable Chrome for Testing profile and starts a local bank simulator. Choose **Allow simulator access** and accept Chrome’s prompt. The grant includes every HTTP port on that host. Use only fictional data.
+
+1. **Reset & start A** → pay the S$4,600 deposit → **Yes, same company**. **Open mail** moves the story from 6 to 27 July.
+2. **Open my bank → Pay S$18,400**. Read the warning. **Why?** compares the two company numbers. Call the contractor using the original contract in a real incident; never dial during a demo.
+3. Return to the judge tab → **View bank ledger**. Expect **0 requests, 0 debits, S$50,000**. Return to the warning → **Leave payment**.
+4. **Reset & start B**. Repeat with the other deposit recipient. The identical bank review now pays quietly: **1 request, 1 debit, S$31,600**.
+
+Each start resets the bank, this project and the measurements. Pairing, receipts for alerts and settings survive. Close Chrome or press Ctrl+C, then relaunch for a completely fresh run.
+
+## Full judge walkthrough
+
+Close the previous run. Keep hosted credentials and `.env` files out of the checkout. Start [Ollama](https://ollama.com/) at `127.0.0.1:11434` (`ollama serve` in another terminal if needed). Install the local model once with `ollama pull gemma2:9b`. Run **one** of these:
+
+```sh
+# Present it yourself
+CIRCLE_DEMO=1 LION_LIVE_OLLAMA=1 pnpm --filter @lion/extension judge
+
+# Time the automated UI walkthrough, then exit
+CIRCLE_DEMO=1 LION_LIVE_OLLAMA=1 pnpm --filter @lion/extension judge --rehearse
+```
+
+The launcher also starts the [companion and investigation API](apps/companion/CONTEXT.md) on `127.0.0.1:43107` and [simulated Trusted Circle](packages/circle/CONTEXT.md) on `127.0.0.1:43207`. Anyone with local access can use the demo accounts. Email and push end in local substitutes. The AI check uses real local inference. No cloud key is needed.
+
+**Presenting:**
+
+1. Grant simulator access, then open the L.I.O.N. toolbar icon → **Settings → Allow AI checks**.
+2. In the senior tab choose **Use senior@example.test → Agree and invite**. In the companion choose **Use contact@example.test → Agree and accept**. Refresh the senior tab.
+3. Start a stopwatch at **Reset & start A**. Repeat A and B as above. Then **Reset & start C**, confirm the deposit and choose **Bank ledger → Kitchen bills → Review delivery payment → Pay**. Show the judge’s **Appliance order** check.
+4. Refresh the contact’s inbox → **I’ve seen this**. Stop when the senior refreshes and sees **Acknowledged** for A.
+
+**Automated:** `--rehearse` handles these choices in its own headless profile, holds the warning for 12 seconds and checks all three statements. It measures A through acknowledgement, excluding setup. See the [2:55 presentation plan](apps/extension/entrypoints/judge/CONTEXT.md#practice-sequence) and [measured results and limits](docs/verification.md). Human timing and comprehension remain untested.
+
+## Run the Chrome extension
+
+For a manual install without the launcher, run `pnpm build`. Start `pnpm --filter @lion/demo dev` and `pnpm --filter @lion/companion dev --hostname localhost` in separate terminals.
 
 1. In a separate Chrome profile, open `chrome://extensions`, enable **Developer mode**, choose **Load unpacked** and select `apps/extension/.output/chrome-mv3`.
-2. Open an ordinary HTTP(S) page. Click the L.I.O.N. toolbar icon and choose **Ask L.I.O.N.** for a one-time local check. A visible email input is enough to try this; leave it empty.
-3. In **Settings**, select **Allow site access** and confirm Chrome’s permission prompt. Revisit the page and reopen the popup. Check that it reports active checks. Use **Turn off site access** to revoke the grant. Select **简体中文** to try Mandarin.
+2. Open `http://localhost:4173/`. Try **Ask L.I.O.N.** for a one-time check or **Settings → Allow site access** for ongoing checks. Choose **简体中文** for Mandarin. For the judge, copy the extension ID into `chrome-extension://<id>/judge.html`.
+3. At `http://localhost:3000/`, paste “To claim CDC Vouchers, send your bank details.” and choose **Ask L.I.O.N.**, or choose a fictional screenshot. **I’ve been scammed** opens `/recovery`. Stop each server with Ctrl+C.
 
-Site access covers the current scheme and host, including other ports on that host. Chrome restricts checks on internal pages. The recovery link expects the companion at `http://localhost:3000/recovery`; to use a deployed companion set `WXT_COMPANION_URL` to its trusted base URL before building.
+## Architecture and checks
 
-The pnpm workspace discovers `apps/*` and `packages/*`. Run `pnpm build`, `pnpm typecheck`, `pnpm test` or `pnpm dev` across packages. Use `pnpm --filter @lion/extension dev` for WXT development. See the [extension guide](apps/extension/CONTEXT.md) for interfaces and test helpers.
+- [Chrome MV3](apps/extension/CONTEXT.md) uses WXT, React and Dexie/IndexedDB. Local rules compare confirmed commitments with observed actions. The [simulator](apps/demo/CONTEXT.md) independently counts transfers.
+- [Next.js companion](apps/companion/CONTEXT.md) checks submitted text, links and screenshots locally. [TruthGuard](packages/truthguard/CONTEXT.md) checks public Singapore guidance. With consent, the [investigation API](packages/investigation/CONTEXT.md) sends limited categories through the Vercel AI SDK to select a read-only check.
+- [Trusted Circle](packages/circle/CONTEXT.md) requires mutual consent. The demo runs the [Postgres access policies](supabase/CONTEXT.md) in PGlite with simulated sign-in. Hosted Supabase, Web Push and Resend require separate deployment and verification. Contacts can acknowledge a limited alert; they cannot approve a payment.
 
-## Explore the project
+Run `pnpm build`, `pnpm typecheck`, `pnpm test` and `python3 -I _tools/links.py` in order. See the [verification guide](docs/verification.md) for optional suites, findings and untested integrations. The link checker carries its [own MIT licence](_tools/ICM-LICENSE).
 
-- [Product direction and limits](docs/product/overview.md)
-- [Singapore examples and official guidance](docs/product/singapore.md)
-- [Agent entry point](AGENTS.md) · [Product vocabulary](GLOSSARY.md)
-- [Build specs and tickets](https://github.com/Ayushjain8541/L.I.O.N.AI/issues)
-
-The product notes describe the intended experience. Check the associated issues and merged code for delivery status.
-
-To check internal documentation links and input paths, run `python3 -I _tools/links.py` from the repository root. The checker comes from ICM Architect and carries its [own MIT licence](_tools/ICM-LICENSE).
+[Product brief](docs/product/overview.md) · [Singapore cases](docs/product/singapore.md) · [Vocabulary](GLOSSARY.md) · [Agent guide](AGENTS.md) · [Build tickets](https://github.com/Ayushjain8541/L.I.O.N.AI/issues)

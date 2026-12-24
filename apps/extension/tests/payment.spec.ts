@@ -2,7 +2,7 @@ import { mkdtemp, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import type { Page } from '@playwright/test';
-import { expect, grantSite, launchExtension, openPopup } from './chrome';
+import { expect, grantSite, launchExtension, openPopup, screen } from './chrome';
 import { confirmDeposit, openMemory, test } from './renovation';
 
 const stopped = 'Payment stopped. No money was sent.';
@@ -35,21 +35,6 @@ async function correctPayee(page: Page) {
   await settings.close();
 }
 
-// Read the warning through Chrome's screen-reader interface. The simulated
-// bank itself must not be able to read the previous contractor's identity.
-async function screen(page: Page) {
-  const session = await page.context().newCDPSession(page);
-  try {
-    const { nodes } = await session.send('Accessibility.getFullAXTree');
-    return nodes.filter(node => !node.ignored).map(node => ({
-      role: node.role?.value, name: node.name?.value,
-      focused: node.properties?.some(p => p.name === 'focused' && p.value.value),
-    }));
-  } finally {
-    await session.detach();
-  }
-}
-
 test('after restarting Chrome, Pay on the diverted final bill never reaches the bank', async ({ demo }) => {
   const profile = await mkdtemp(join(tmpdir(), 'lion-payment-'));
   let context = await launchExtension(profile);
@@ -79,6 +64,7 @@ test('after restarting Chrome, Pay on the diverted final bill never reaches the 
     await later.keyboard.press('Tab');
     await later.keyboard.press('Enter');
     const explanation = (await screen(later)).map(c => c.name).join(' ');
+    expect(explanation).toMatch(/cancelled.*cannot restart/i);
     expect(explanation).toMatch(/202698412K.*202698421K/);
     expect(explanation).toMatch(/Settings.*Memory.*Correct company/);
     await expect(later.locator('html')).not.toContainText('202698412K');
@@ -200,7 +186,9 @@ test('Mandarin: check by phone, correct with the keyboard at 200% and start a ne
   await page.keyboard.press('Tab');
   await page.keyboard.press('Tab');
   await page.keyboard.press('Enter');
-  expect((await screen(page)).map(c => c.name).join(' ')).toMatch(/原合约.*设置.*记忆.*更正公司/);
+  const explanation = (await screen(page)).map(c => c.name).join(' ');
+  expect(explanation).toMatch(/已取消.*不会恢复/);
+  expect(explanation).toMatch(/原合约.*设置.*记忆.*更正公司/);
   await page.keyboard.press('Shift+Tab');
   await page.keyboard.press('Enter');
   await expect(page).toHaveURL('about:blank');
@@ -274,36 +262,44 @@ test('dismissal, a claim of family approval and an abandoned correction leave th
   expect(await ledger(demo)).toMatchObject({ ...unchanged, attempts: [unchanged, unchanged] });
 });
 
-test('offline at 200% zoom, Enter stops the payment and the Mandarin safe action leaves without sending', async ({ installed, demo }) => {
-  const page = installed.pages()[0]!;
-  await page.goto(`${demo}/?lang=zh`);
-  await grantSite(page);
-  await confirmDeposit(page);
-  const pay = await review(page);
-  const width = await page.evaluate(() => innerWidth);
-  const settings = await openPopup(page);
-  await settings.getByRole('button', { name: 'Settings' }).click();
-  await settings.getByRole('combobox', { name: /Language/ }).selectOption('zh-Hans');
-  await expect(settings.getByRole('heading', { name: '设置' })).toBeVisible();
-  await settings.evaluate(() => chrome.tabs.setZoom(2));
-  await settings.close();
-  await expect.poll(() => page.evaluate(() => innerWidth)).toBeLessThanOrEqual(Math.ceil(width / 2));
-  const requests: string[] = [];
-  installed.on('request', request => {
-    if (/^https?:/.test(request.url())) requests.push(request.resourceType());
+for (const language of ['English', 'Mandarin']) {
+  test(`offline at 200% zoom, Enter stops the payment and the ${language} safe action leaves without sending`, async ({ installed, demo }) => {
+    const zh = language === 'Mandarin';
+    const page = installed.pages()[0]!;
+    await page.goto(zh ? `${demo}/?lang=zh` : demo);
+    await grantSite(page);
+    await confirmDeposit(page);
+    const pay = await review(page);
+    const width = await page.evaluate(() => innerWidth);
+    const settings = await openPopup(page);
+    if (zh) {
+      await settings.getByRole('button', { name: 'Settings' }).click();
+      await settings.getByRole('combobox', { name: /Language/ }).selectOption('zh-Hans');
+      await expect(settings.getByRole('heading', { name: '设置' })).toBeVisible();
+    }
+    await settings.evaluate(() => chrome.tabs.setZoom(2));
+    await settings.close();
+    await expect.poll(() => page.evaluate(() => innerWidth)).toBeLessThanOrEqual(Math.ceil(width / 2));
+    const requests: string[] = [];
+    installed.on('request', request => {
+      if (/^https?:/.test(request.url())) requests.push(request.resourceType());
+    });
+    await installed.setOffline(true);
+    await pay.press('Enter');
+    await expect.poll(async () => (await screen(page)).filter(c => c.role === 'alertdialog'))
+      .toMatchObject([{ name: zh ? '已停止付款。款项没有汇出。' : stopped }]);
+    const copy = (await screen(page)).map(c => c.name).join(' ');
+    expect(copy).toMatch(zh ? /S\$18,400.*公司.*原合约/ : /S\$18,400.*different company.*original contract/);
+    await page.keyboard.press('Tab');
+    expect(await screen(page)).toContainEqual(expect.objectContaining({
+      name: zh ? '离开付款页面' : 'Leave payment', focused: true,
+    }));
+    await page.keyboard.press('Enter');
+    await expect(page).toHaveURL('about:blank');
+    expect(requests).toEqual([]);
+    expect(await ledger(demo)).toMatchObject({ ...unchanged, attempts: [unchanged] });
   });
-  await installed.setOffline(true);
-  await pay.press('Enter');
-  await expect.poll(async () => (await screen(page)).filter(c => c.role === 'alertdialog'))
-    .toMatchObject([{ name: expect.stringMatching(/已停止付款.*没有汇出/) }]);
-  expect((await screen(page)).map(c => c.name).join(' ')).toMatch(/S\$18,400.*公司.*原合约/);
-  await page.keyboard.press('Tab');
-  expect(await screen(page)).toContainEqual(expect.objectContaining({ name: '离开付款页面', focused: true }));
-  await page.keyboard.press('Enter');
-  await expect(page).toHaveURL('about:blank');
-  expect(requests).toEqual([]);
-  expect(await ledger(demo)).toMatchObject({ ...unchanged, attempts: [unchanged] });
-});
+}
 
 for (const history of ['first payment', 'cleared', 'expired', 'disabled']) {
   test(`no claim about a previous company with ${history} history`, async ({ installed, demo }) => {

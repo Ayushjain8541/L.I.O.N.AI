@@ -28,7 +28,7 @@ The flags work independently. Omit `LION_LIVE_OLLAMA` for local comparisons with
 ## Before projecting
 
 1. Choose **Allow simulator access** and accept Chrome's host prompt. This is the normal optional site permission covering all HTTP ports on that hostname. Alternatively grant **Settings → Allow site access** on the simulator. Keep Memory on. For Mandarin select **Settings → 简体中文** and reload the judge before starting. The simulator follows that tab's language.
-2. For live reasoning choose **Settings → Allow AI checks** in the extension. No launch flag grants consent. The judge label describes the configured service. **Controlled service** is for substituted test responses; **Live Ollama** requires the live setup above; other configured providers are labelled unverified. Inspect the measured call count and completed reads. AI off keeps local checks available.
+2. For live reasoning choose **Settings → Allow AI checks** in the extension. The interactive launcher leaves consent off. The generic AI permission mentions cloud checks; this launch configures only local Ollama. **Controlled service** is for substituted test responses; **Live Ollama** requires the live setup above; other configured providers are labelled unverified. Inspect the measured call count and completed reads. AI off keeps local checks available.
 3. For paired alerts use the [synthetic pairing steps](../../../../packages/circle/CONTEXT.md#local-walkthrough): senior invites, contact accepts, senior refreshes. Optionally enable simulated push in the contact tab.
 
 ## Practice sequence
@@ -38,10 +38,20 @@ The flags work independently. Omit `LION_LIVE_OLLAMA` for local comparisons with
 | 0:00–0:30 | **Reset & start A** opens the ordinary agreement. Pay the S$4,600 deposit on 6 July, choose **Yes, same company** in the extension, then **Open mail**. The receipt advances the fictional story three weeks to 27 July. The browser clock and commitment expiry stay real. |
 | 0:30–1:10 | **Open my bank → Pay S$18,400**. Read the warning. Open **Why?** for the original and proposed public business numbers. Refer to the original contract; never dial a real number. |
 | 1:10–1:50 | Return to the judge tab. Check **Different company**, zero transfer requests, zero debits and S$50,000. **View bank ledger** opens the independent statement. Show **Leave payment** on the warning. |
-| 1:50–2:30 | **Reset & start B**. Confirm the deposit to Kampong **Oaks**, repeat the same mail and Pay. Look for **Same company**, one request, one debit and S$31,600. For **C** confirm a new deposit, then **Bank ledger → Kitchen bills → Review delivery payment → Pay**. Inspect the agent-selected read, separate-order comparison and debit. Repeat C with **Review handover payment** for the other bill. |
-| 2:30–2:55 | Refresh the paired contact's companion, acknowledge the original alert and refresh the senior's Trusted Circle tab. A second cancelled handover can produce a second simulated alert. |
+| 1:50–2:30 | **Reset & start B**. Confirm the deposit to Kampong **Oaks**, repeat the same mail and Pay. Look for **Same company**, one request, one debit and S$31,600. For **C** confirm a new deposit, then **Bank ledger → Kitchen bills → Review delivery payment → Pay**. Inspect the agent-selected read, separate-order comparison and debit. |
+| 2:30–2:55 | Refresh the paired contact's companion, acknowledge the original alert and refresh the senior's Trusted Circle tab. End with Madam Lim calling the number on her original contract (describe only). |
 
-These are rehearsal targets. A zero count alone cannot establish that Pay was pressed or cancelled. The senior warning establishes the supported interception; the ledger independently counts all transfer requests and debits. For corrections use the [normal payment controls](../../payments/CONTEXT.md#correct-a-genuine-change).
+These are presentation targets. Time from the first reset through **Acknowledged** on the senior's screen. A zero count alone cannot establish that Pay was pressed or cancelled. The senior warning establishes the supported interception; the ledger independently counts all transfer requests and debits. After the timed run, try **C → Review handover payment** to change the selected read. A second cancellation can produce another simulated alert. For corrections use the [normal payment controls](../../payments/CONTEXT.md#correct-a-genuine-change).
+
+## Automated rehearsal
+
+```sh
+CIRCLE_DEMO=1 LION_LIVE_OLLAMA=1 pnpm --filter @lion/extension judge --rehearse
+```
+
+This separate headless mode needs both flags and rejects `--check`. It uses the same build and servers as the combined walkthrough. The [runner](../../scripts/rehearse.ts) uses the [installed Chrome fixtures](../../CONTEXT.md#checks) and the [synthetic Circle UI](../../circle-tests/CONTEXT.md). It pre-approves Chrome's native host prompt, clicks the extension's site and AI controls, pairs the two accounts and then starts the timer. It checks the warning via Chrome's accessibility tree, leaves 12 seconds to read it, opens the independent statement after each Pay and checks the contact's 390 × 844 inbox. The timer includes these actions, ending at senior acknowledgement. Each invocation discards its profile and volatile services.
+
+Only the bank, companion and Circle origins are allowed for browser HTTP(S) during the rehearsal. The synthetic email handler counts the generated provider request in process and returns a local response. No forwarding. The production Next investigation route uses loopback Ollama after a separate load-only request. The run fails on unexpected traffic, missing evidence, an unexpected model selection or elapsed time ≥180 seconds. Confirm the selected read, counts, latency and estimated fee in the output. Do not substitute a canned response if local inference times out. See [release evidence and interpretation](../../../../docs/verification.md).
 
 ## Boundaries, status and reset
 

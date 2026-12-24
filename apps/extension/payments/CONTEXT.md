@@ -10,7 +10,7 @@ Build and install `@lion/extension`, start `pnpm --filter @lion/demo dev`, grant
 
 Inspect `/ledger` or `GET /api/ledger` independently in another tab. The first agreement should leave 0 requests, 0 debits and S$50,000. Reset the simulator and clear extension memory separately. Start the second agreement from the ledger, confirm its deposit, then repeat with the identical final screen. Expect one request, one debit and S$31,600. Switch Settings to 简体中文 and the simulator to 中文 to repeat in Mandarin.
 
-`pnpm --filter @lion/extension test tests/payment.spec.ts` builds the extension and runs the simulated bank, isolated Chrome profiles and accessibility checks. The delay cases temporarily suspend the extension worker via Chrome DevTools. The bypass case forwards a simulated transfer and withholds the receipt.
+`pnpm --filter @lion/extension test tests/payment.spec.ts` builds the extension and runs the simulated bank, isolated Chrome profiles and accessibility checks. Both languages exercise **Leave payment** offline at 200% browser zoom. Keep the primary stop short. **Why?** explains that leaving or closing cannot restart the cancelled attempt and shows the company comparison. The delay cases temporarily suspend the extension worker via Chrome DevTools. The bypass case forwards a simulated transfer and withholds the receipt.
 
 ## Correct a genuine change
 
