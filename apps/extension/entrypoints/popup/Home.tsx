@@ -1,8 +1,9 @@
 import { useState } from 'react';
 import { ask, type Finding } from '../../check';
 import { assessBenefit, extractBenefit, needsSignInCheck, type Assessment, type BenefitClaim } from '@lion/truthguard';
-import { BenefitAnswer, SignInQuestion, SmsCheck } from './BenefitAnswer';
+import { BenefitAnswer, BenefitQuestion, SmsCheck } from './BenefitAnswer';
 import { guidanceService } from '../../guidance';
+import { chooseCheck } from '../../investigation/client';
 import type { Language } from '../../language';
 import type { Site } from '../../site';
 
@@ -40,18 +41,38 @@ interface Props {
   openSettings: () => void;
 }
 
+interface Clarification {
+  candidate: BenefitClaim;
+  local: Assessment;
+}
+
 export function Home({ site, language, openSettings }: Props) {
-  const [answer, setAnswer] = useState<Finding | Assessment | BenefitClaim | 'sms' | 'checking'>();
+  const [answer, setAnswer] = useState<Finding | Assessment | BenefitClaim | Clarification | 'sms' | 'checking'>();
   const zh = language === 'zh-Hans';
   const companion = import.meta.env.WXT_COMPANION_URL || 'http://localhost:3000';
 
   async function checkBenefit(claim: BenefitClaim, signedInIndependently = false) {
     setAnswer('checking');
-    setAnswer(await assessBenefit(claim, language, { signedInIndependently, via: guidanceService }));
+    const local = await assessBenefit(claim, language, { signedInIndependently, via: guidanceService });
+    if (local.finding !== 'insufficient' || claim.request !== 'unknown') return setAnswer(local);
+    const facts = claim.scheme === 'cdc' && claim.detail === 'mobile' ?
+      { kind: 'benefit', scheme: 'cdc', detail: 'mobile' } as const :
+      claim.scheme === 'gst' && claim.detail === 'bank' ?
+        { kind: 'benefit', scheme: 'gst', detail: 'bank' } as const : null;
+    const choice = facts && await chooseCheck(facts);
+    if (!choice) return setAnswer(local);
+    // Neither model selection nor an answer about intent can supply service
+    // origin or sign-in evidence. Both checks stay unverified.
+    const candidate: BenefitClaim = claim.scheme === 'cdc' ?
+      { scheme: 'cdc', request: 'mobile' } : { scheme: 'gst', request: 'payout' };
+    if (choice.check === 'clarify') return setAnswer({ candidate, local });
+    const result = await choice.read(() => assessBenefit(candidate, language, { via: guidanceService }));
+    setAnswer(result ?? local);
   }
 
   async function checkPage() {
     if (!site) return setAnswer('sms');
+    setAnswer('checking');
     const [frame] = await chrome.scripting.executeScript({
       target: { tabId: site.tabId },
       func: extractBenefit,
@@ -64,11 +85,16 @@ export function Home({ site, language, openSettings }: Props) {
 
   const back = () => setAnswer(undefined);
   const sms = () => setAnswer('sms');
-  if (answer === 'checking') return <main><p role="status">{zh ? '正在核实官方指南…' : 'Checking official guidance…'}</p></main>;
+  if (answer === 'checking') return <main><p role="status">{zh ? '正在检查请求…' : 'Checking the request…'}</p></main>;
   if (answer === 'sms') return <SmsCheck language={language} check={checkBenefit} back={back} />;
   if (typeof answer === 'object') {
+    if ('candidate' in answer) {
+      return <BenefitQuestion language={language} purpose={answer.candidate.scheme}
+        choose={(yes) => yes ? checkBenefit(answer.candidate) : setAnswer(answer.local)} />;
+    }
     if ('request' in answer) {
-      return <SignInQuestion language={language} choose={(signedIn) => checkBenefit(answer, signedIn)} />;
+      return <BenefitQuestion language={language} purpose="sign-in"
+        choose={(signedIn) => checkBenefit(answer, signedIn)} />;
     }
     return <BenefitAnswer answer={answer} language={language} back={back} sms={sms} />;
   }

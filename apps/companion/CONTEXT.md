@@ -4,6 +4,7 @@ For recovery and language changes, read the [senior experience](../../docs/produ
 
 ## Interfaces
 
+- `pages/api/investigate.ts` mounts the [consented investigation service](../../packages/investigation/CONTEXT.md) on Node for the extension. It is disabled without explicit server configuration. Keep provider credentials and the private gateway token server-side. The route relies on the raw HTTP body and peer address.
 - `/` is the public, explicit message and link checker. It needs no account, extension, contact, model or clipboard permission.
 - `/recovery` is public and accepts no incident data. The extension opens this path at `WXT_COMPANION_URL` (default `http://localhost:3000`). Keep the link free of query parameters. From the checker only, a local `#en` or `#zh-Hans` fragment keeps the chosen language.
 - `/circle` is the invited contact's inbox. `lib/circle.ts` provides the browser's authenticated Supabase client. `next.config.ts` prevents framing the consent screen. See [Trusted Circle](../../packages/circle/CONTEXT.md) for synthetic accounts, hosted email-code setup, reusable flows and `pnpm --filter @lion/extension test:circle`. Keep `/recovery` independent of account and sharing state.
