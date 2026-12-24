@@ -41,7 +41,14 @@ WXT_CIRCLE_DEMO_URL=http://127.0.0.1:43207 WXT_COMPANION_URL=http://127.0.0.1:43
 LION_AI_PROVIDER=ollama LION_AI_EXTENSION_ID='replace-with-id' pnpm --filter @lion/companion start --hostname 127.0.0.1 --port 43107
 ```
 
-Use the judge view for comparisons and measurements, and the contact's companion for the delivered summary. The model cannot issue an alert. A decisive local cancellation needs no model. Only the optional consented investigation talks to Ollama. The simulator, synthetic Auth and notification services remain local substitutes.
+Use the judge view for comparisons and measurements, and the contact's companion for the delivered summary. With AI allowed, follow [Kitchen bills](../../apps/extension/payments/CONTEXT.md#competing-purchases) for the two competing purchases. The model cannot issue an alert. A decisive local cancellation needs no model. Only the optional consented investigation talks to Ollama. The simulator, synthetic Auth and notification services remain local substitutes.
+
+To check both features on one build, run these **in order** with local `gemma2:9b` installed. The first command builds both apps and tests paired alerts. The second reuses those outputs with a fresh, unpaired profile and opts into the live local model. This checks the same build in two journeys. Inspect the simulated ledger independently of the judge interface.
+
+```sh
+WXT_AI_ORIGIN=http://127.0.0.1:45116 CIRCLE_PORT=45216 CIRCLE_COMPANION_PORT=45116 pnpm --filter @lion/extension test:circle
+LION_LIVE_OLLAMA=1 LION_AI_TEST_PORT=45116 pnpm --filter @lion/extension exec playwright test -c investigation-tests/playwright.config.ts payments.live.spec.ts
+```
 
 ## Hosted configuration
 
