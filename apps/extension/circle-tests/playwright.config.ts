@@ -11,7 +11,7 @@ const key = verifyEmail ? 'sb_publishable_fixture' : ''
 
 export default defineConfig({
   testDir: '.',
-  testMatch: verifyEmail ? 'auth.spec.ts' : ['pairing.spec.ts', 'help.spec.ts', 'alerts.spec.ts'],
+  testMatch: verifyEmail ? 'auth.spec.ts' : ['pairing.spec.ts', 'help.spec.ts', 'alerts.spec.ts', 'judge.spec.ts'],
   workers: 1,
   timeout: 30_000,
   reporter: 'list',

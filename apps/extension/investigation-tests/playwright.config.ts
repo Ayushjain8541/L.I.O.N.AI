@@ -2,7 +2,7 @@ import { defineConfig } from '@playwright/test';
 
 export default defineConfig({
   testDir: '.',
-  testMatch: process.env.LION_LIVE_OLLAMA === '1' ? ['live.spec.ts', 'payments.live.spec.ts'] : ['ask.spec.ts', 'payments.spec.ts'],
+  testMatch: process.env.LION_LIVE_OLLAMA === '1' ? ['live.spec.ts', 'payments.live.spec.ts'] : ['ask.spec.ts', 'payments.spec.ts', 'judge.spec.ts'],
   timeout: 30_000,
   workers: 1,
   reporter: 'list',

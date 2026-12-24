@@ -27,6 +27,8 @@ The callback is caller-owned and read-only. Recheck provenance, validity and rel
 
 ## Judge measurements
 
+The [private judge tab](../entrypoints/judge/CONTEXT.md) reads these counts. Each reset advances a local numeric generation and clears all counts in the same transaction. The client counts attempts as they start, uses `pending` until a response or failure and ignores late measurement writes from earlier generations. This counter has no role in choosing or evaluating a check. Never report pending or unavailable usage as a confirmed zero.
+
 `getAiMeasurements()` reads one local aggregate row. `requests` counts attempted API requests, `modelCalls` counts provider attempts reported by the API, `failures` counts unavailable or invalid choices, and `elapsedMs` sums client round trips. `inputTokens`, `outputTokens` and `estimatedMicroUsd` sum validated usage only. Failures may leave usage unknown. `cdc-mobile`, `gst-payout`, `compare-instalment` and `compare-order` count completed reads, including checks returning insufficient evidence. `clarify` counts abstentions. Compare before/after totals or use `resetAiMeasurements()` between synthetic runs. Resetting measurements leaves consent unchanged. Keep measurements out of the senior interface.
 
 For the judge page, import `getAiMeasurements` and `resetAiMeasurements` from

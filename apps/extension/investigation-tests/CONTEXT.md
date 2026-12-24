@@ -1,5 +1,7 @@
 # Installed AI checks
 
+`judge.spec.ts` checks the [judge tab](../entrypoints/judge/CONTEXT.md) with controlled HTTP responses, including a delayed comparison, invalidated totals, a failed service and a zero-call control. `payments.live.spec.ts` starts from the same judge tab and verifies the displayed reads and counts against consented local provider traffic and the independent bank. The live build label is set only for `LION_LIVE_OLLAMA=1` by `test:ai`; it has no assessment role.
+
 Use the [isolated Chrome fixtures](../CONTEXT.md#checks), the [service guide](../../../packages/investigation/CONTEXT.md)
 and fictional data only. Never seed private memory or copy page text into the
 agent request. Observe the public UI, HTTP traffic and [independent ledger](../../demo/CONTEXT.md).
