@@ -2,6 +2,7 @@ import css from '../disclosure/warning.css?inline';
 import icon from '../assets/icon.svg?inline';
 import type { Language } from '../language';
 import type { Bill } from './bill';
+import { deliveryText } from '@lion/circle/summary';
 
 function element<K extends keyof HTMLElementTagNameMap>(tag: K, text?: string) {
   const node = document.createElement(tag);
@@ -31,7 +32,7 @@ export function showUnknown(language: Language) {
       'Call your bank to check the transfer before paying again.');
 }
 
-export function showStop(bill: Bill, { expected, corrected, language }: Comparison) {
+export function showStop(bill: Bill, { expected, corrected, language }: Comparison, notice: Promise<string | void>) {
   const zh = language === 'zh-Hans';
   const amount = `S$${bill.amountSgd.toLocaleString('en-SG')}`;
   return render(language,
@@ -40,7 +41,8 @@ export function showStop(bill: Bill, { expected, corrected, language }: Comparis
       `This ${amount} would go to a different company from the one you ${corrected ? 'confirmed' : 'paid before'}. ` +
         'Call your contractor using the number on your original contract.',
     zh ? `您确认的尾款收款公司编号（UEN）是 ${expected}。银行显示的编号是 ${bill.businessUen}。` :
-      `You confirmed company number (UEN) ${expected} for this final instalment. The bank shows UEN ${bill.businessUen}.`);
+      `You confirmed company number (UEN) ${expected} for this final instalment. The bank shows UEN ${bill.businessUen}.`,
+    notice);
 }
 
 export function showUncertain() {
@@ -60,7 +62,7 @@ export function showUncertain() {
   };
 }
 
-function render(language: Language, outcome: string, next: string, comparison?: string) {
+function render(language: Language, outcome: string, next: string, comparison?: string, notice?: Promise<string | void>) {
   const zh = language === 'zh-Hans';
   const host = document.createElement('div');
   const root = host.attachShadow({ mode: 'closed' });
@@ -104,6 +106,12 @@ function render(language: Language, outcome: string, next: string, comparison?: 
     dialog.setAttribute('aria-modal', 'true');
     const why = element('button', zh ? '为什么？' : 'Why?');
     const reason = element('p', comparison);
+    const status = element('span');
+    status.setAttribute('role', 'status');
+    reason.append(status);
+    void notice?.catch(() => deliveryText('unknown', zh)).then(text => {
+      if (text) status.append(element('br'), text);
+    });
     reason.id = 'reason';
     reason.hidden = true;
     why.setAttribute('aria-controls', reason.id);

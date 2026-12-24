@@ -15,7 +15,8 @@ export default defineContentScript({
     const disclosures = protectDisclosures(routines.onDisclosure);
     const stopDeposit = watchDeposit();
     const stopJourneys = watchJourneys();
-    const payment = protectPayment();
+    const payment = protectPayment(({ incidentId }) =>
+      chrome.runtime.sendMessage({ type: 'lion:cancelled', incidentId }));
     let latest = visibleRequest();
     let frame = 0;
     function check() {

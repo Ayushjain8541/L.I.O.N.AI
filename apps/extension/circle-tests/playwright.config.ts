@@ -1,4 +1,5 @@
 import { defineConfig } from '@playwright/test'
+import { createECDH } from 'node:crypto'
 
 const port = Number(process.env.CIRCLE_PORT ?? 44207)
 const companion = Number(process.env.CIRCLE_COMPANION_PORT ?? 44107)
@@ -10,7 +11,7 @@ const key = verifyEmail ? 'sb_publishable_fixture' : ''
 
 export default defineConfig({
   testDir: '.',
-  testMatch: verifyEmail ? 'auth.spec.ts' : ['pairing.spec.ts', 'help.spec.ts'],
+  testMatch: verifyEmail ? 'auth.spec.ts' : ['pairing.spec.ts', 'help.spec.ts', 'alerts.spec.ts'],
   workers: 1,
   timeout: 30_000,
   reporter: 'list',
@@ -33,6 +34,7 @@ export default defineConfig({
       env: {
         NEXT_TELEMETRY_DISABLED: '1', NEXT_PUBLIC_CIRCLE_DEMO_URL: verifyEmail ? '' : demo,
         NEXT_PUBLIC_SUPABASE_URL: url, NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY: key,
+        NEXT_PUBLIC_CIRCLE_VAPID_KEY: verifyEmail ? createECDH('prime256v1').generateKeys().toString('base64url') : '',
       },
       port: companion,
       timeout: 120_000,

@@ -39,7 +39,7 @@ export interface CancelledPayment {
   outcome: 'cancelled';
 }
 
-export function protectPayment(onCancelled?: (incident: CancelledPayment) => void):
+export function protectPayment(onCancelled?: (incident: CancelledPayment) => Promise<string | undefined> | void):
   { check?(): void; stop(): void } | undefined {
   if (!isSimulator(new URL(location.href))) return;
   if (location.pathname === '/invoice') return observeInvoice();
@@ -129,12 +129,12 @@ export function protectPayment(onCancelled?: (incident: CancelledPayment) => voi
           JSON.stringify(bill) !== JSON.stringify(readPayment(form, submitter))) return incomplete();
       if (result?.outcome === 'cancel') {
         cancel();
-        close = showStop(bill, result);
         // A single final fact, with no form, resumption handle or evidence.
-        onCancelled?.({
+        const incident: CancelledPayment = {
           incidentId: crypto.randomUUID(), at: Date.now(),
           concern: 'payment-diversion', action: 'transfer', outcome: 'cancelled',
-        });
+        };
+        close = showStop(bill, result, Promise.resolve().then<string | void>(() => onCancelled?.(incident)));
       } else if (result?.outcome === 'quiet' || result?.outcome === 'unlinked') {
         finish();
         // Admit only the synchronous native event for this very button.

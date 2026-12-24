@@ -55,6 +55,10 @@ export function FollowUp({ text, showAccounts }: { text: Copy; showAccounts: boo
       )}
       <More icon={HeartHandshake} title={text.trust}>
         <p>{text.support}</p>
+        <a className="inline-flex min-h-12 items-center font-semibold text-primary underline underline-offset-4"
+          href={text.locale === "zh-Hans" ? "/circle#zh-Hans" : "/circle#en"} rel="noreferrer">
+          {text.locale === "zh-Hans" ? "打开信任圈" : "Open Trusted Circle"}
+        </a>
       </More>
       <More icon={BookOpen} title={text.sources}>
         <ReviewDate text={text} />

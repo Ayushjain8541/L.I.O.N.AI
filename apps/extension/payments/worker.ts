@@ -2,6 +2,7 @@ import { isCompanyUen, isSimulator } from '../commitments/deposit';
 import { getCommitment, mayObserve, memoryControl } from '../commitments/memory';
 import { getLanguage, type Language } from '../language';
 import { validBill, type Bill } from './bill';
+import { cancelledAlert } from './alert';
 
 const prefix = 'lion:invoice:';
 const maxAge = 15 * 60_000;
@@ -58,6 +59,7 @@ export async function assessInstalment(
 }
 
 export function registerPayments() {
+  const pending = new Map<string, Language>();
   // Order invoice writes, invalidation and the next document's lookup even
   // when Chrome navigates before the storage operation has completed.
   let writes = Promise.resolve();
@@ -77,17 +79,34 @@ export function registerPayments() {
     if (origins?.length) clear(key => origins.some(pattern => key.endsWith(`:${pattern}`)));
   });
   chrome.runtime.onMessage.addListener((message, sender, respond) => {
-    if (message?.type !== 'lion:invoice' && message?.type !== 'lion:payment' && message?.type !== 'lion:review') return;
+    if (!['lion:invoice', 'lion:payment', 'lion:review', 'lion:cancelled'].includes(message?.type)) return;
     if (sender.id !== chrome.runtime.id || sender.frameId !== 0 || !sender.url || sender.tab?.id == null) return;
     const url = new URL(sender.url);
     if (!isSimulator(url)) return;
     const tab = sender.tab.id;
+    const documentId = sender.documentId;
+    if (message.type === 'lion:cancelled') {
+      // A policy decision alone is insufficient: wait for the one discard
+      // signal from that exact top-level document in the isolated world.
+      if (!documentId || url.pathname !== '/review' || typeof message.incidentId !== 'string') return;
+      const language = pending.get(documentId);
+      if (!language) return;
+      pending.delete(documentId);
+      void cancelledAlert(url.origin, message.incidentId, language).then(respond);
+      return true;
+    }
     if (message.type === 'lion:invoice' && url.pathname === '/invoice') {
       queue(() => observe(invoiceKey(tab, url), url.origin, message.bill));
       void writes.then(() => respond());
     } else if (message.type !== 'lion:invoice' && url.pathname === '/review') {
       const stage = message.type === 'lion:payment' ? 'submit' : 'review';
-      void writes.then(() => assessInstalment(tab, url.origin, message.bill, stage)).then(respond, () => respond());
+      void writes.then(() => assessInstalment(tab, url.origin, message.bill, stage)).then(result => {
+        if (documentId && stage === 'submit' && result?.outcome === 'cancel') {
+          pending.set(documentId, result.language);
+          setTimeout(() => pending.delete(documentId), 3_000);
+        }
+        respond(result);
+      }, () => respond());
     } else return;
     return true;
   });
