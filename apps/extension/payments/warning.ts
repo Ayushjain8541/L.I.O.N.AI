@@ -45,16 +45,20 @@ export function showStop(bill: Reference, { expected, corrected, language }: Com
       'If your contractor confirms a change by phone, open L.I.O.N. → Settings → Memory → Correct company.');
 }
 
-export function showUncertain() {
+export function showUncertain(competing = false) {
   let active = true;
   let close: (() => void) | undefined;
   void chrome.runtime.sendMessage({ type: 'lion:language' }).catch(() => 'en').then(saved => {
     if (!active) return;
     const zh = saved === 'zh-Hans';
+    const advice = competing
+      ? (zh ? '付款前，请对照电器订单和原装修合约，核对发票编号及收款公司。' :
+          'Before paying, check the invoice number and recipient against your appliance order and original contract.')
+      : (zh ? '请先拨打原合约上的电话号码，向承包商核对收款公司。' :
+          'Before paying, call the number on your original contract to check who will receive the money.');
     close = render(zh ? 'zh-Hans' : 'en',
       zh ? '我无法核对这笔付款' : 'I can’t check this payment',
-      zh ? '请先拨打原合约上的电话号码，向承包商核对收款公司。' :
-        'Before paying, call the number on your original contract to check who will receive the money.');
+      advice);
   });
   return () => {
     active = false;

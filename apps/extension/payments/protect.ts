@@ -77,15 +77,15 @@ export function protectPayment(onCancelled?: (incident: CancelledPayment) => voi
     }
     pendingReview = undefined;
   }
-  function advise(result: PaymentDecision | undefined, amountSgd: number) {
+  function advise(result: PaymentDecision | undefined, bill: NonNullable<ReturnType<typeof readPayment>>) {
     if (result?.outcome === 'clarify') {
-      close = clarify(result.language, 'renovation', amountSgd, answer => {
+      close = clarify(result.language, 'renovation', bill.amountSgd, answer => {
         if (answer === 'linked') return 'different-company';
         if (answer === 'unsure') return 'unsure';
         if (answer === 'change') return 'ask';
         return 'quiet';
       });
-    } else if (!result || result.outcome === 'unlinked') close = showUncertain();
+    } else if (!result || result.outcome === 'unlinked') close = showUncertain(bill.activity === 'kitchen');
   }
   function check() {
     if (attempted || document.readyState === 'loading') return;
@@ -115,7 +115,7 @@ export function protectPayment(onCancelled?: (incident: CancelledPayment) => voi
       if (result?.outcome === 'closed') {
         attempted = form;
         closeReview(form, result.language);
-      } else advise(result, bill.amountSgd);
+      } else advise(result, bill);
     });
   }
   function refresh() {
@@ -212,7 +212,7 @@ export function protectPayment(onCancelled?: (incident: CancelledPayment) => voi
         // require another native activation and a fresh commitment check.
         finish();
         attempted = undefined;
-        advise(result, bill.amountSgd);
+        advise(result, bill);
       } else if (result?.outcome === 'quiet' || result?.outcome === 'unlinked') {
         finish();
         // Admit only the synchronous native event for this very button.

@@ -1,7 +1,7 @@
 import { isCompanyUen, isSimulator } from '../commitments/deposit';
 import { getCommitment, mayObserve, memoryControl } from '../commitments/memory';
 import { getLanguage, type Language } from '../language';
-import { chooseCheck, hasAiConsent } from '../investigation/client';
+import { chooseCheck, hasAiConsent, recordPaymentCheck } from '../investigation/client';
 import { validBill, validReference, type Bill, type KitchenPayment, type Reference } from './bill';
 
 const prefix = 'lion:invoice:';
@@ -68,7 +68,7 @@ export async function assessInstalment(
   // Require its exact, scoped invoice before applying the payee rule.
   const bill: Bill = payment.activity === 'kitchen'
     ? { ...payment, activity: 'kitchen-renovation', milestone: 'final-instalment' } : payment;
-  if (!bill || !validBill(bill) || !review?.entry || !Number.isFinite(review.openedAt) || !await mayObserve(origin)) return;
+  if (!validBill(bill) || !review?.entry || !Number.isFinite(review.openedAt) || !await mayObserve(origin)) return;
   // Chrome keeps the same history entry key across Back and Reload. This
   // guard can only close a review; it never supplies evidence about a bill.
   const closed = `${closedPrefix}${tab}:${review.entry}`;
@@ -89,9 +89,11 @@ export async function assessInstalment(
     await chrome.storage.session.set({ [closed]: true });
     return { outcome: 'closed', language };
   }
-  if (job.businessUen === bill.businessUen) return { outcome: 'quiet' };
+  const sameRecipient = job.businessUen === bill.businessUen;
+  if (sameRecipient && stage === 'review') return { outcome: 'quiet' };
+  const insufficient = { outcome: sameRecipient ? 'quiet' : 'unlinked' } as const;
   const evidence = session[key] as Evidence | undefined;
-  if (!evidence || evidence.at > Date.now() || Date.now() - evidence.at > maxAge) return { outcome: 'unlinked' };
+  if (!evidence || evidence.at > Date.now() || Date.now() - evidence.at > maxAge) return insufficient;
   const instalment = async () => evidence.digest === await fingerprint(origin, version, bill);
   if (payment.activity === 'kitchen' && evidence.order && evidence.kitchen === await kitchen(origin, version, payment)) {
     const order = async () => evidence.order === await appliance(origin, version, payment);
@@ -103,16 +105,25 @@ export async function assessInstalment(
           (await getCommitment(origin, bill.projectRef))?.revision !== job.revision ||
           (await memoryControl()).version !== version || Date.now() - evidence.at > maxAge) return;
       if (choice.check === 'clarify') return { outcome: 'clarify', language };
-      const matched = await choice.read(name => name === 'compare-order' ? order() : instalment());
+      const matched = await choice.read(async name => {
+        if (name === 'compare-order') return order();
+        if (name === 'compare-instalment') return instalment();
+        return null;
+      });
       if (matched == null || signal.aborted) return;
       return { outcome: matched ? 'quiet' : 'unlinked' };
     }
     // An order has a distinct invoice, and must match its own seller.
     // No suggested tool or previous result enters submission policy.
-    if (await order()) return { outcome: 'quiet' };
+    if (await order()) {
+      if (stage === 'submit') void recordPaymentCheck('separateOrder');
+      return { outcome: 'quiet' };
+    }
   }
-  if (!await instalment()) return { outcome: 'unlinked' };
+  if (!await instalment()) return insufficient;
   if (stage === 'review') return { outcome: 'quiet' };
+  void recordPaymentCheck(sameRecipient ? 'sameRecipient' : 'differentRecipient');
+  if (sameRecipient) return { outcome: 'quiet' };
   await chrome.storage.session.set({ [closed]: true });
   return { outcome: 'cancel', expected: job.businessUen, corrected: job.provenance === 'user-correction', language };
 }
@@ -159,8 +170,8 @@ export function registerPayments() {
       const signal = controller && AbortSignal.any([controller.signal, AbortSignal.timeout(1_900)]);
       void writes.then(() => assessInstalment(tab, url.origin, message.bill, stage, message.review, signal))
         .then(respond, () => respond()).finally(() => {
-        if (document && pending.get(document) === controller) pending.delete(document);
-      });
+          if (document && pending.get(document) === controller) pending.delete(document);
+        });
     } else return;
     return true;
   });

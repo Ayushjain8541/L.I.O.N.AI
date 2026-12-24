@@ -28,3 +28,14 @@ The callback is caller-owned and read-only. Recheck provenance, validity and rel
 ## Judge measurements
 
 `getAiMeasurements()` reads one local aggregate row. `requests` counts attempted API requests, `modelCalls` counts provider attempts reported by the API, `failures` counts unavailable or invalid choices, and `elapsedMs` sums client round trips. `inputTokens`, `outputTokens` and `estimatedMicroUsd` sum validated usage only. Failures may leave usage unknown. `cdc-mobile`, `gst-payout`, `compare-instalment` and `compare-order` count completed reads, including checks returning insufficient evidence. `clarify` counts abstentions. Compare before/after totals or use `resetAiMeasurements()` between synthetic runs. Resetting measurements leaves consent unchanged. Keep measurements out of the senior interface.
+
+For the judge page, import `getAiMeasurements` and `resetAiMeasurements` from
+`investigation/client.ts` in the extension origin. Both are asynchronous.
+The same row includes three local comparison counts at submission:
+`sameRecipient` and `differentRecipient` for an exact final invoice linked to
+a confirmed job, and `separateOrder` for an exact appliance invoice and seller.
+These are completed checks, including on zero-call runs. Only the simulator
+ledger establishes receipt and debit. Recording is best effort and asynchronous;
+refresh after the interaction. End any open review before resetting. If an API
+request failed, provider use and costs may be unknown even when the totals are zero.
+The [payment guide](../payments/CONTEXT.md) describes the two-bill walkthrough.
