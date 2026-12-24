@@ -12,14 +12,17 @@ Chinese labels and short offers used there. It makes no external calls.
   names, query strings or field values. Neither URL paths nor the clock select
   a verdict.
 - `worker.ts` allows one handoff to the next monitored document in that tab
-  and exact origin within a minute. A lost worker, revoked grant, disabled
+  and exact origin within a minute. Revocation deletes pending offers even
+  when the tab is away. A lost worker, revoked grant, disabled
   memory or missing evidence leaves no basis for comparison. An appliance
   order competes only with an active, confirmed final instalment for the same
   project and amount with a different UEN.
 - `watch.ts` matches the visible outgoing transfer. A purchase, explicit
   appliance purpose or missing link stays quiet. Changes to the transfer
   invalidate answers. Focus, visibility and Settings changes trigger local
-  rechecks of permission, memory version and commitment revision. The review
+  rechecks of permission, memory version and commitment revision. Every
+  answer also rechecks them; corrections describe the company confirmed
+  without claiming an earlier payment. The review
   expires after five minutes or at the commitment expiry, whichever comes first.
   The answer has no effect on future visits. No payment is held, submitted
   or cancelled here.

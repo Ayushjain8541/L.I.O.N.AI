@@ -35,12 +35,12 @@ export function category(input: HTMLInputElement): Category | undefined {
   if (/\baddress\b|地址/i.test(label)) return 'address';
 }
 
-function destination(form: HTMLFormElement, submitter?: HTMLElement | null) {
+export function destination(form: HTMLFormElement, submitter?: HTMLElement | null) {
   const method = submitter?.getAttribute('formmethod') ?? Element.prototype.getAttribute.call(form, 'method');
   if (method?.toLowerCase() === 'dialog') return null;
   const action = submitter?.getAttribute('formaction') ?? Element.prototype.getAttribute.call(form, 'action');
   const url = URL.parse(action || location.href, document.baseURI);
-  return url && (url.protocol === 'https:' || url.protocol === 'http:') ? url.origin : null;
+  return url && (url.protocol === 'https:' || url.protocol === 'http:') ? url : null;
 }
 
 function isDelivery(form: HTMLFormElement) {
@@ -67,7 +67,7 @@ export function observeDisclosure(form: HTMLFormElement, submitter?: HTMLElement
     categories.has('bank-code') ? 'bank-code' :
     categories.has('bank-account') ? 'bank-account' : undefined;
   return {
-    site: location.origin, destination: destination(form, submitter),
+    site: location.origin, destination: destination(form, submitter)?.origin ?? null,
     activity: 'delivery', categories: Array.from(categories).sort(), concern,
   };
 }

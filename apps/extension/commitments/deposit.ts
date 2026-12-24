@@ -11,8 +11,12 @@ export function isCompanyUen(text: string) {
   return /^(19|20)\d{7}[A-Z]$/.test(text);
 }
 
+export function isProjectRef(text: string) {
+  return /^[A-Z]{2}-\d{4}$/.test(text);
+}
+
 export function validDeposit(value: Deposit) {
-  return /^[A-Z]{2}-\d{4}$/.test(value.projectRef) && isCompanyUen(value.businessUen) &&
+  return isProjectRef(value.projectRef) && isCompanyUen(value.businessUen) &&
     [value.amountSgd, value.depositSgd].every(n => Number.isInteger(n) && n > 0 && n < 1_000_000);
 }
 
@@ -26,16 +30,21 @@ export function visible(element: Element | null) {
 }
 
 export function price(text: string) {
-  return /^S\$\d{1,3}(,\d{3})?$/.test(text) ? Number(text.slice(2).replace(',', '')) : NaN;
+  return /^S\$[1-9]\d{0,2}(,\d{3})?$/.test(text) ? Number(text.slice(2).replace(',', '')) : NaN;
 }
 
-export function visibleFields(main: Element) {
+export function visibleRows(main: Element | Document) {
   const fields = [...main.querySelectorAll('dl dt')];
   return (...labels: string[]) => {
     const matches = fields.filter(dt => labels.includes(visible(dt)));
     const dd = matches.length === 1 && matches[0]?.nextElementSibling;
-    return dd && dd.matches('dd') ? visible(dd) : '';
+    return dd && dd.matches('dd') ? dd : null;
   };
+}
+
+export function visibleFields(main: Element) {
+  const row = visibleRows(main);
+  return (...labels: string[]) => visible(row(...labels));
 }
 
 function readDeposit(submission?: SubmitEvent): Deposit | undefined {

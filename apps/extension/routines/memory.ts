@@ -17,17 +17,17 @@ export const routines = db.table<Routine, string>('routines');
 
 // Close pending questions and discard per-edit comparisons in open monitors.
 // No page receives the identity of the routine that changed.
-export async function resetOpenRoutines() {
+export async function resetOpenRoutines(site?: string) {
   const { origins } = await chrome.permissions.getAll();
   if (!origins?.length) return;
   const tabs = await chrome.tabs.query({ url: origins });
-  await Promise.all(tabs.map(({ id }) => id == null ? undefined :
+  await Promise.all(tabs.map(({ id, url }) => id == null || (site && (!url || new URL(url).origin !== site)) ? undefined :
     chrome.tabs.sendMessage(id, { type: 'lion:reset-routines' }).catch(() => {})));
 }
 
 export async function forgetRoutine(site: string) {
   await routines.delete(site);
-  await resetOpenRoutines();
+  await resetOpenRoutines(site);
 }
 
 export function compareRoutine(site: string, scope: DeliveryScope) {
@@ -44,14 +44,16 @@ export function compareRoutine(site: string, scope: DeliveryScope) {
   });
 }
 
-export function confirmRoutine(site: string, { activity, route, categories }: DeliveryScope, version: number) {
-  return db.transaction('rw', [controls, routines], async () => {
+export async function confirmRoutine(site: string, { activity, route, categories }: DeliveryScope, version: number) {
+  const saved = await db.transaction('rw', [controls, routines], async () => {
     const control = await memoryControl();
     if (!control.enabled || control.version !== version) return false;
     const expiresAt = Date.now() + lifetime;
     await routines.put({ site, activity, route, categories, policy, confidence: 'user-confirmed', expiresAt });
     return { quietUntil: expiresAt };
   });
+  if (saved) await resetOpenRoutines(site);
+  return saved;
 }
 
 export interface RecordOfRequest {

@@ -1,14 +1,7 @@
-import css from '../disclosure/warning.css?inline';
-import icon from '../assets/icon.svg?inline';
+import { element, explanation, warningDialog } from '../dialog';
 import type { Language } from '../language';
 import { deliveryText } from '@lion/circle/summary';
 import type { Reference } from './bill';
-
-function element<K extends keyof HTMLElementTagNameMap>(tag: K, text?: string) {
-  const node = document.createElement(tag);
-  if (text) node.textContent = text;
-  return node;
-}
 
 interface Comparison {
   expected: string;
@@ -72,26 +65,10 @@ export function showUncertain(competing = false) {
 
 function render(language: Language, outcome: string, next: string, comparison?: string, notice?: Promise<string | void>) {
   const zh = language === 'zh-Hans';
-  const host = document.createElement('div');
-  const root = host.attachShadow({ mode: 'closed' });
-  const sheet = new CSSStyleSheet();
-  sheet.replaceSync(css);
-  root.adoptedStyleSheets = [sheet];
-  const dialog = document.createElement('dialog');
-  dialog.lang = language;
-  const brand = element('header', 'L.I.O.N.');
-  const logo = element('img');
-  logo.src = icon;
-  logo.alt = '';
-  brand.prepend(logo);
-  const title = element('h2', outcome);
-  title.id = 'outcome';
-  title.tabIndex = -1;
+  const { dialog, title, advice, show, close } = warningDialog(language);
+  title.textContent = outcome;
   title.autofocus = true;
-  dialog.setAttribute('aria-labelledby', title.id);
-  const advice = element('p', next);
-  advice.id = 'advice';
-  dialog.setAttribute('aria-describedby', advice.id);
+  advice.textContent = next;
   const leave = element('button', zh ? '离开付款页面' : 'Leave payment');
   leave.className = 'primary';
   leave.onclick = event => {
@@ -99,43 +76,26 @@ function render(language: Language, outcome: string, next: string, comparison?: 
   };
   const secondary = element('div');
   const dismiss = element('button', zh ? '关闭' : 'Close');
-  function close() {
-    dialog.close();
-    host.remove();
-  }
   dialog.oncancel = close;
   dialog.onkeydown = event => {
     if (event.key === 'Escape') close();
   };
   dismiss.onclick = close;
-  dialog.append(brand, title, advice, leave, secondary);
+  dialog.append(leave, secondary);
   if (comparison) {
     dialog.setAttribute('role', 'alertdialog');
     dialog.setAttribute('aria-modal', 'true');
-    const why = element('button', zh ? '为什么？' : 'Why?');
-    const reason = element('p', comparison);
+    const { why, reason } = explanation(zh ? '为什么？' : 'Why?', comparison);
     const status = element('span');
     status.setAttribute('role', 'status');
     reason.append(status);
     void notice?.catch(() => deliveryText('unknown', zh)).then(text => {
       if (text) status.append(element('br'), text);
     });
-    reason.id = 'reason';
-    reason.hidden = true;
-    why.setAttribute('aria-controls', reason.id);
-    why.setAttribute('aria-expanded', 'false');
-    why.onclick = () => {
-      reason.hidden = !reason.hidden;
-      why.setAttribute('aria-expanded', String(!reason.hidden));
-      if (!reason.hidden) reason.scrollIntoView({ block: 'nearest' });
-    };
     secondary.append(why);
     dialog.append(reason);
   }
   secondary.append(dismiss);
-  root.append(dialog);
-  document.documentElement.append(host);
-  if (comparison) dialog.showModal();
-  else dialog.show();
+  show(!!comparison);
   return close;
 }

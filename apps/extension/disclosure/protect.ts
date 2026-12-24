@@ -1,4 +1,4 @@
-import { highRisk, observeDisclosure, type DisclosureObservation } from './observe';
+import { destination, highRisk, observeDisclosure, type DisclosureObservation } from './observe';
 import { showWarning } from './warning';
 
 // A local consumer can record what was observed. A pause applies only to
@@ -74,8 +74,9 @@ export function protectDisclosures(onEvent?: (event: DisclosureEvent) => void) {
     close?.();
     const signature = JSON.stringify(request);
     remember(form);
-    // Watch the routing attributes themselves, including changes within the
-    // same origin. No need to keep an action URL or its query in memory.
+    // This value lives only in the active pause, never in history or messages.
+    // Relative actions can change via <base> or history.pushState.
+    const resolved = destination(form, submitter)?.href;
     const routing = new MutationObserver(() => {
       invalidate();
       check();
@@ -87,7 +88,8 @@ export function protectDisclosures(onEvent?: (event: DisclosureEvent) => void) {
     const unchanged = () => document.contains(form) &&
       (!submitter || ((submitter instanceof HTMLInputElement || submitter instanceof HTMLButtonElement) &&
         submitter.form === form && !submitter.matches(':disabled'))) &&
-      !routing.takeRecords().length && JSON.stringify(observeDisclosure(form, submitter)) === signature;
+      !routing.takeRecords().length && destination(form, submitter)?.href === resolved &&
+      JSON.stringify(observeDisclosure(form, submitter)) === signature;
     paused = { unchanged };
     uncertain = false;
     close = showWarning(request.concern, {

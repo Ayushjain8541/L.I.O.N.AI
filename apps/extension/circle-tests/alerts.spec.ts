@@ -1,5 +1,5 @@
 import type { Page } from '@playwright/test'
-import { expect, grantSite } from '../tests/chrome'
+import { expect, grantSite, screen as controls } from '../tests/chrome'
 import { confirmDeposit, test } from '../tests/renovation'
 import { acknowledgeInCompanion, pair } from './flows'
 
@@ -46,13 +46,7 @@ test('a replacement pairing cannot inherit a cancellation while authorisation is
 })
 
 async function screen(page: Page) {
-  const cdp = await page.context().newCDPSession(page)
-  try {
-    const { nodes } = await cdp.send('Accessibility.getFullAXTree')
-    return nodes.filter(n => !n.ignored).map(n => n.name?.value).join(' ')
-  } finally {
-    await cdp.detach()
-  }
+  return (await controls(page)).map(n => n.name).join(' ')
 }
 
 test('only the discarded native transfer alerts once; a contact seeing it cannot release money', async ({ installed, page, demo }) => {

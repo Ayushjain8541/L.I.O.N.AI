@@ -1,4 +1,4 @@
-import { isCompanyUen, isSimulator } from '../commitments/deposit';
+import { isCompanyUen, isProjectRef, isSimulator } from '../commitments/deposit';
 import { getCommitment, mayObserve, memoryControl } from '../commitments/memory';
 import { getLanguage, type Language } from '../language';
 import type { Offer } from './observe';
@@ -9,6 +9,7 @@ export interface JourneyContext {
   expires: number;
   version: number;
   revision?: string;
+  corrected?: boolean;
 }
 
 function readOffer(data: Partial<Offer> | undefined): Offer | undefined {
@@ -16,7 +17,7 @@ function readOffer(data: Partial<Offer> | undefined): Offer | undefined {
   if (!amountSgd || !Number.isInteger(amountSgd) || amountSgd <= 0 || amountSgd >= 1_000_000) return;
   if (data.item === 'bicycle' && (data.expected === 'receive' || data.expected === 'send'))
     return { item: data.item, expected: data.expected, amountSgd };
-  if (data.item === 'appliances' && data.projectRef && /^[A-Z]{2}-\d{4}$/.test(data.projectRef) &&
+  if (data.item === 'appliances' && data.projectRef && isProjectRef(data.projectRef) &&
       data.businessUen && isCompanyUen(data.businessUen))
     return { item: data.item, projectRef: data.projectRef, businessUen: data.businessUen, amountSgd };
 }
@@ -25,6 +26,12 @@ export function registerClarifications() {
   // Carry a tentative observation just to the next document in this tab.
   const pending = new Map<number, { origin: string; offer: Offer; expires: number; version: Promise<number | null> }>();
   chrome.tabs.onRemoved.addListener(tab => pending.delete(tab));
+  chrome.permissions.onRemoved.addListener(({ origins }) => {
+    for (const [tab, entry] of pending) {
+      const { protocol, hostname } = new URL(entry.origin);
+      if (origins?.includes(`${protocol}//${hostname}/*`)) pending.delete(tab);
+    }
+  });
   chrome.runtime.onMessage.addListener((message, sender, respond) => {
     if (!['lion:offer', 'lion:next', 'lion:still-current'].includes(message?.type)) return;
     const tab = sender.tab?.id;
@@ -36,7 +43,7 @@ export function registerClarifications() {
         const control = await memoryControl();
         if (!control.enabled || control.version !== message.version || !await mayObserve(site.origin)) return false;
         if (!message.projectRef) return true;
-        if (!/^[A-Z]{2}-\d{4}$/.test(message.projectRef)) return false;
+        if (!isProjectRef(message.projectRef)) return false;
         const current = await getCommitment(site.origin, message.projectRef);
         return !!current && current.revision === message.revision;
       };
@@ -67,7 +74,8 @@ export function registerClarifications() {
         if (!job || job.activity !== 'kitchen-renovation' || job.milestone !== 'final-instalment' ||
             job.confidence !== 'user-confirmed' || job.amountSgd !== offer.amountSgd ||
             job.businessUen === offer.businessUen || !isCompanyUen(job.businessUen)) return;
-        return { ...context, revision: job.revision, expires: Math.min(job.expiresAt, context.expires) };
+        return { ...context, revision: job.revision, corrected: job.provenance === 'user-correction',
+          expires: Math.min(job.expiresAt, context.expires) };
       }
       return context;
     };

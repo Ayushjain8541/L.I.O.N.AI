@@ -1,4 +1,4 @@
-import { isCompanyUen, price, visible, visibleFields } from '../commitments/deposit';
+import { isCompanyUen, isProjectRef, price, visible, visibleFields } from '../commitments/deposit';
 
 export interface Reference {
   projectRef: string;
@@ -18,7 +18,7 @@ export interface KitchenPayment extends Reference {
 }
 
 export function validReference(bill: Reference) {
-  return /^[A-Z]{2}-\d{4}$/.test(bill.projectRef) && /^INV-\d{4}-\d{2}$/.test(bill.invoice) &&
+  return isProjectRef(bill.projectRef) && /^INV-\d{4}-\d{2}$/.test(bill.invoice) &&
     Number.isInteger(bill.amountSgd) && bill.amountSgd > 0 && bill.amountSgd < 1_000_000 &&
     isCompanyUen(bill.businessUen);
 }

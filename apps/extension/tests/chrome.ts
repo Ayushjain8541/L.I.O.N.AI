@@ -79,10 +79,15 @@ export async function screen(page: Page) {
     return nodes.filter(node => !node.ignored).map(node => ({
       role: node.role?.value, name: node.name?.value,
       focused: node.properties?.some(p => p.name === 'focused' && p.value.value),
+      disabled: node.properties?.some(p => p.name === 'disabled' && p.value.value),
     }));
   } finally {
     await session.detach();
   }
+}
+
+export async function dialogs(page: Page) {
+  return (await screen(page)).filter(node => /dialog/.test(node.role)).map(node => node.name);
 }
 
 export const test = base.extend<{ installed: BrowserContext }>({

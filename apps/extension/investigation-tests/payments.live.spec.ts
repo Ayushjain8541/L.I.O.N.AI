@@ -1,6 +1,5 @@
-import { spawn } from 'node:child_process';
-import { createInterface } from 'node:readline';
-import { expect, grantSite, openPopup } from '../tests/chrome';
+import { withLocalModel } from './companion';
+import { dialogs, expect, grantSite, openPopup } from '../tests/chrome';
 import { confirmDeposit, test } from '../tests/renovation';
 import { judgePage, start } from '../tests/judge';
 
@@ -24,22 +23,7 @@ test('the installed guard checks both fictional purchases through the production
   const page = await start(judge, 'Reset & start C');
   await confirmDeposit(page);
   const popup = await openPopup(page);
-  const port = process.env.LION_AI_TEST_PORT ?? '43114';
-  const endpoint = `http://127.0.0.1:${port}/api/investigate`;
-  const server = spawn(process.execPath, [
-    'node_modules/next/dist/bin/next', 'start', '--hostname', '127.0.0.1', '--port', port,
-  ], {
-    cwd: '../companion',
-    env: {
-      PATH: process.env.PATH, NEXT_TELEMETRY_DISABLED: '1',
-      LION_AI_PROVIDER: 'ollama', LION_AI_EXTENSION_ID: new URL(popup.url()).hostname,
-    },
-  });
-  try {
-    for await (const line of createInterface({ input: server.stdout })) {
-      if (line.includes('Ready')) break;
-    }
-    expect(server.exitCode, 'Build the companion and use a free loopback port').toBeNull();
+  await withLocalModel(popup, async endpoint => {
     await popup.getByRole('button', { name: 'Settings' }).click();
     await popup.getByRole('button', { name: 'Allow AI checks' }).click();
     await expect(popup.getByRole('button', { name: 'Turn off AI checks' })).toBeVisible();
@@ -67,10 +51,7 @@ test('the installed guard checks both fictional purchases through the production
       await page.getByRole('button', { name: 'Pay S$18,400' }).click();
       if (invoice === 'handover') {
         await expect(page.locator('main form')).toHaveCount(0);
-        const session = await installed.newCDPSession(page);
-        const { nodes } = await session.send('Accessibility.getFullAXTree');
-        await session.detach();
-        expect(nodes.find(n => n.role?.value === 'alertdialog')?.name?.value).toBe('Payment stopped. No money was sent.');
+        await expect.poll(() => dialogs(page)).toEqual(['Payment stopped. No money was sent.']);
       } else {
         await expect(page.getByRole('heading', { name: 'Payment complete' })).toBeVisible();
       }
@@ -89,7 +70,5 @@ test('the installed guard checks both fictional purchases through the production
       console.info('Live local synthetic payment', { check, ...usage, elapsedMs, requestCount, debitCount, balance });
     }
     expect(calls).toBe(2);
-  } finally {
-    server.kill();
-  }
+  });
 });

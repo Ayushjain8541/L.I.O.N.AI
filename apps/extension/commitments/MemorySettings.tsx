@@ -98,7 +98,7 @@ export function MemorySettings({ zh }: { zh: boolean }) {
         {memory && <>
           {!memory.enabled && <p role="status">{zh ? '记忆已关闭。不会使用或添加记忆。之前的记录将保留至到期。' :
             'Memory is off. Nothing will be used or added. Saved records stay on this device until they expire.'}</p>}
-          <button onClick={() => update(setMemoryEnabled(!memory.enabled).then(resetOpenRoutines))}>
+          <button onClick={() => update(setMemoryEnabled(!memory.enabled).then(() => resetOpenRoutines()))}>
             {memory.enabled ? (zh ? '关闭记忆' : 'Turn off memory') : (zh ? '开启记忆' : 'Turn on memory')}
           </button>
         </>}
@@ -136,7 +136,7 @@ export function MemorySettings({ zh }: { zh: boolean }) {
           <p>{zh ? '清除此设备上所有记忆？' : 'Forget all saved memory on this device?'}</p>
           <div className="memory-actions">
             <button autoFocus onClick={() => setClearing(false)}>{zh ? '取消' : 'Cancel'}</button>
-            <button onClick={() => update(clearMemory().then(resetOpenRoutines))}>{zh ? '立即清除' : 'Clear now'}</button>
+            <button onClick={() => update(clearMemory().then(() => resetOpenRoutines()))}>{zh ? '立即清除' : 'Clear now'}</button>
           </div>
         </> : <button className="plain" onClick={() => setClearing(true)}>{zh ? '清除所有记忆' : 'Clear all memory'}</button>)}
         {memory?.enabled && <DeliverySettings zh={zh} saved={memory.routines} history={memory.history} update={update} />}

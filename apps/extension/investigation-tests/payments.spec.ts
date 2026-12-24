@@ -1,7 +1,7 @@
 import { once } from 'node:events';
 import { createServer } from 'node:http';
 import type { Page } from '@playwright/test';
-import { expect, grantSite, openPopup } from '../tests/chrome';
+import { dialogs, expect, grantSite, openPopup, screen } from '../tests/chrome';
 import { confirmDeposit, openMemory, test } from '../tests/renovation';
 
 const endpoint = `http://127.0.0.1:${process.env.LION_AI_TEST_PORT ?? '43114'}/api/investigate`;
@@ -11,16 +11,6 @@ const untouched = { requestCount: 0, debitCount: 0, balance: 50_000 };
 
 async function ledger(demo: string) {
   return (await fetch(`${demo}/api/ledger`)).json();
-}
-
-async function dialogs(page: Page) {
-  const session = await page.context().newCDPSession(page);
-  try {
-    const { nodes } = await session.send('Accessibility.getFullAXTree');
-    return nodes.filter(n => !n.ignored && /dialog/.test(n.role?.value)).map(n => n.name?.value);
-  } finally {
-    await session.detach();
-  }
 }
 
 async function setup(page: Page, demo: string) {
@@ -295,10 +285,7 @@ test('a missing invoice link leaves the purchase unverified; uncertainty alone c
   await page.getByText('INV-2607-02').evaluate(el => { el.textContent = 'INV-2607-89'; });
   await page.getByRole('link', { name: 'Review handover payment' }).click();
   await expect.poll(() => dialogs(page)).toEqual(['I can’t check this payment']);
-  const session = await installed.newCDPSession(page);
-  const { nodes } = await session.send('Accessibility.getFullAXTree');
-  await session.detach();
-  expect(nodes.some(n => /appliance order.*contract/.test(n.name?.value))).toBe(true);
+  expect((await screen(page)).some(n => /appliance order.*contract/.test(n.name))).toBe(true);
   expect(await ledger(demo)).toMatchObject(untouched);
   await page.keyboard.press('Escape');
   await page.getByRole('button', { name: 'Pay S$18,400' }).click();

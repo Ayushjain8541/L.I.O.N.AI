@@ -1,23 +1,13 @@
-import { isCompanyUen } from '../commitments/deposit';
+import { isCompanyUen, isProjectRef, price, visible, visibleRows } from '../commitments/deposit';
 import { observeDisclosure } from '../disclosure/observe';
 
-function visible(node: Element | null) {
-  return node instanceof HTMLElement && node.checkVisibility({ opacityProperty: true, visibilityProperty: true })
-    ? node.innerText.trim() : '';
-}
-
 function row(...labels: string[]) {
-  const matches = [...document.querySelectorAll('main dl dt')].filter(dt => labels.includes(visible(dt)));
-  const dd = matches.length === 1 && matches[0]?.nextElementSibling;
-  return dd && dd.matches('dd') ? dd : null;
+  const main = document.querySelector('main');
+  return main ? visibleRows(main)(...labels) : null;
 }
 
 function field(...labels: string[]) {
   return visible(row(...labels));
-}
-
-function amount(text: string) {
-  return /^S\$[1-9]\d{0,2}(,\d{3})?$/.test(text) ? Number(text.slice(2).replace(',', '')) : undefined;
 }
 
 export type Offer =
@@ -27,7 +17,7 @@ export type Offer =
 function business() {
   const projectRef = field('Project reference', '项目编号');
   const businessUen = field('UEN');
-  if (/^[A-Z]{2}-\d{4}$/.test(projectRef) && isCompanyUen(businessUen)) return { projectRef, businessUen };
+  if (isProjectRef(projectRef) && isCompanyUen(businessUen)) return { projectRef, businessUen };
 }
 
 export function offerOnClick(event: MouseEvent): Offer | undefined {
@@ -40,11 +30,11 @@ export function offerOnClick(event: MouseEvent): Offer | undefined {
   if (['Appliance order', '电器订单'].includes(visible(document.querySelector('main h1'))) &&
       ['Kitchen appliances', '厨房电器'].includes(field('Item', '商品'))) {
     const seller = business();
-    const amountSgd = amount(field('Amount', '金额'));
+    const amountSgd = price(field('Amount', '金额'));
     if (seller && amountSgd) return { item: 'appliances', ...seller, amountSgd };
     return;
   }
-  const amountSgd = amount(field('Agreed price', '议定价格'));
+  const amountSgd = price(field('Agreed price', '议定价格'));
   if (!amountSgd || !['Bicycle', '自行车'].includes(field('Item', '商品'))) return;
   const message = field('You', '您');
   if (['I’ll sell you the bicycle.', '我把自行车卖给你。'].includes(message))
@@ -64,7 +54,7 @@ export function questionFor(offer: Offer) {
   const button = buttons[0];
   if (buttons.length !== 1 || !button?.form) return;
   if (![`Send ${text}`, `转出 ${text}`].includes(visible(button))) return;
-  if (amount(text) !== offer.amountSgd) return;
+  if (price(text) !== offer.amountSgd) return;
   const recipient = row('Recipient', '收款方');
   if (!recipient || !visible(recipient)) return;
   const purpose = field('For', '用途');
