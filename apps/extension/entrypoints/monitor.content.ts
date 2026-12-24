@@ -4,6 +4,7 @@ import { protectDisclosures } from '../disclosure/protect';
 import { watchRoutines } from '../routines/monitor';
 import { watchDeposit } from '../commitments/deposit';
 import { watchJourneys } from '../clarification/watch';
+import { protectPayment } from '../payments/protect';
 
 export default defineContentScript({
   registration: 'runtime',
@@ -14,6 +15,7 @@ export default defineContentScript({
     const disclosures = protectDisclosures(routines.onDisclosure);
     const stopDeposit = watchDeposit();
     const stopJourneys = watchJourneys();
+    const payment = protectPayment();
     let latest = visibleRequest();
     let frame = 0;
     function check() {
@@ -21,6 +23,7 @@ export default defineContentScript({
       latest = visibleRequest();
       disclosures.check();
       routines.check();
+      payment?.check?.();
     }
 
     const observer = new MutationObserver(() => {
@@ -37,6 +40,7 @@ export default defineContentScript({
       routines.stop();
       stopDeposit?.();
       stopJourneys?.();
+      payment?.stop();
       observer.disconnect();
       cancelAnimationFrame(frame);
       chrome.runtime.onMessage.removeListener(receive);

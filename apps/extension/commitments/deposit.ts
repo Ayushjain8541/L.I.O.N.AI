@@ -20,25 +20,29 @@ export function isSimulator(url: URL) {
   return ['http:', 'https:'].includes(url.protocol) && ['localhost', '127.0.0.1'].includes(url.hostname);
 }
 
-function visible(element: Element | null) {
+export function visible(element: Element | null) {
   return element instanceof HTMLElement && element.checkVisibility({ opacityProperty: true, visibilityProperty: true })
     ? element.innerText.trim() : '';
 }
 
-function price(text: string) {
+export function price(text: string) {
   return /^S\$\d{1,3}(,\d{3})?$/.test(text) ? Number(text.slice(2).replace(',', '')) : NaN;
+}
+
+export function visibleFields(main: Element) {
+  const fields = [...main.querySelectorAll('dl dt')];
+  return (...labels: string[]) => {
+    const matches = fields.filter(dt => labels.includes(visible(dt)));
+    const dd = matches.length === 1 && matches[0]?.nextElementSibling;
+    return dd && dd.matches('dd') ? visible(dd) : '';
+  };
 }
 
 function readDeposit(submission?: SubmitEvent): Deposit | undefined {
   const main = document.querySelector('main');
   if (!main) return;
   const heading = visible(main.querySelector('h1'));
-  const fields = [...main.querySelectorAll('dl dt')];
-  function field(...labels: string[]) {
-    const matches = fields.filter(dt => labels.includes(visible(dt)));
-    const dd = matches.length === 1 && matches[0]?.nextElementSibling;
-    return dd && dd.matches('dd') ? visible(dd) : '';
-  }
+  const field = visibleFields(main);
 
   let deposit: string;
   if (submission) {
