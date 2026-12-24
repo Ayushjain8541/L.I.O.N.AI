@@ -44,6 +44,18 @@ See the [extension’s relationship checks](../extension/clarification/CONTEXT.m
 The practice forms send an empty `POST /remit` and show a simulated completion.
 They have no balance or ledger. Only `/review` exercises the renovation bank.
 
+## Two bills in the simulated bank
+
+After confirming the default deposit, open **Bank ledger → Kitchen bills**
+(`/invoice?folder=kitchen`, 银行记录 → 厨房账单). The mail folder contains the
+final instalment and a separate appliance order for the same project, amount
+and displayed recipient. Their invoice numbers differ. Choose **Review handover
+payment** or **Review delivery payment**. Both open a native `/review` form
+with a generic “Kitchen” purpose, due terms and an invoice reference. The
+links select only the displayed documents. The [extension](../extension/payments/CONTEXT.md)
+reads the visible rows. The `POST /transfer` handler and `/api/ledger` use
+the same independent counting and debit rules as the main walkthrough.
+
 ## Integration
 
 Read **visible** `main` headings, `dl` rows (`dt` + `dd`) and payment terms as

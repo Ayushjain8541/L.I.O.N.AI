@@ -75,7 +75,9 @@ export async function investigate(req: IncomingMessage, res: ServerResponse) {
   if (busy || !remaining) return finish(429);
   remaining--;
   busy = true;
-  const deadline = AbortSignal.timeout(deadlineMs);
+  // Leave time for the extension to finish its local check. A delayed
+  // disconnect from the gateway must not keep a payment model running.
+  const deadline = AbortSignal.timeout(facts.kind === 'competing-payments' ? 1_700 : deadlineMs);
   const disconnected = new AbortController();
   res.once('close', () => disconnected.abort());
   try {

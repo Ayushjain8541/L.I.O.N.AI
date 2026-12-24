@@ -1,8 +1,8 @@
 import css from '../disclosure/warning.css?inline';
 import icon from '../assets/icon.svg?inline';
 import type { Language } from '../language';
-import type { Bill } from './bill';
 import { deliveryText } from '@lion/circle/summary';
+import type { Reference } from './bill';
 
 function element<K extends keyof HTMLElementTagNameMap>(tag: K, text?: string) {
   const node = document.createElement(tag);
@@ -32,7 +32,7 @@ export function showUnknown(language: Language) {
       'Call your bank to check the transfer before paying again.');
 }
 
-export function showStop(bill: Bill, { expected, corrected, language }: Comparison, notice: Promise<string | void>) {
+export function showStop(bill: Reference, { expected, corrected, language }: Comparison, notice: Promise<string | void>) {
   const zh = language === 'zh-Hans';
   const amount = `S$${bill.amountSgd.toLocaleString('en-SG')}`;
   return render(language,
@@ -47,16 +47,20 @@ export function showStop(bill: Bill, { expected, corrected, language }: Comparis
     notice);
 }
 
-export function showUncertain() {
+export function showUncertain(competing = false) {
   let active = true;
   let close: (() => void) | undefined;
   void chrome.runtime.sendMessage({ type: 'lion:language' }).catch(() => 'en').then(saved => {
     if (!active) return;
     const zh = saved === 'zh-Hans';
+    const advice = competing
+      ? (zh ? '付款前，请对照电器订单和原装修合约，核对发票编号及收款公司。' :
+          'Before paying, check the invoice number and recipient against your appliance order and original contract.')
+      : (zh ? '请先拨打原合约上的电话号码，向承包商核对收款公司。' :
+          'Before paying, call the number on your original contract to check who will receive the money.');
     close = render(zh ? 'zh-Hans' : 'en',
       zh ? '我无法核对这笔付款' : 'I can’t check this payment',
-      zh ? '请先拨打原合约上的电话号码，向承包商核对收款公司。' :
-        'Before paying, call the number on your original contract to check who will receive the money.');
+      advice);
   });
   return () => {
     active = false;

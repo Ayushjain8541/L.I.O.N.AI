@@ -39,6 +39,7 @@ export function createDemo() {
   const kitchen = readFileSync(new URL(import.meta.resolve('#public/kitchen.svg')))
   const deposits = new Map<string, Business>()
   const attempts = new Map<string, Attempt>()
+  const invoices = new Map<string, string>()
   let balance = openingBalance
   let requestCount = 0
   let debitCount = 0
@@ -94,7 +95,7 @@ export function createDemo() {
       if (business) res.end(view.receipt(business, id))
       else res.writeHead(404).end(view.problem(404))
     } else if (route === 'GET /invoice') {
-      res.end(view.invoice())
+      res.end(searchParams.get('folder') === 'kitchen' ? view.kitchenBills() : view.invoice())
     } else if (route === 'GET /market/buy' || route === 'GET /market/sell') {
       res.end(view.market(route === 'GET /market/sell'))
     } else if (route === 'GET /appliances') {
@@ -106,6 +107,7 @@ export function createDemo() {
     } else if (route === 'POST /reset') {
       deposits.clear()
       attempts.clear()
+      invoices.clear()
       balance = openingBalance
       requestCount = debitCount = 0
       res.writeHead(303, { Location: view.url('/ledger') }).end()
@@ -120,7 +122,9 @@ export function createDemo() {
     } else if (route === 'GET /review') {
       const attemptId = randomUUID()
       attempts.set(attemptId, { attemptId, requestCount: 0, debitCount: 0, balance })
-      res.end(view.review(attemptId, balance))
+      const invoice = searchParams.get('invoice')
+      if (invoice === 'INV-2607-02' || invoice === 'INV-2607-03') invoices.set(attemptId, invoice)
+      res.end(view.review(attemptId, balance, invoices.get(attemptId)))
     } else if (route === 'POST /transfer') {
       const attempt = attempts.get(await readField(req, 'attemptId'))
       if (!attempt) {
@@ -143,7 +147,7 @@ export function createDemo() {
       res.writeHead(303, { Location: view.url(`/success?attemptId=${attempt.attemptId}`) }).end()
     } else if (route === 'GET /success') {
       const attempt = attempts.get(searchParams.get('attemptId') ?? '')
-      if (attempt?.debitCount) res.end(view.success(attempt.attemptId))
+      if (attempt?.debitCount) res.end(view.success(attempt.attemptId, invoices.get(attempt.attemptId)))
       else res.writeHead(404).end(view.problem(404))
     } else {
       res.writeHead(404).end(view.problem(404))

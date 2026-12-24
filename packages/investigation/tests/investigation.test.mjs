@@ -7,6 +7,7 @@ import { investigate } from '@lion/investigation/server';
 const id = 'abcdefghijklmnopabcdefghijklmnop';
 const benefit = { kind: 'benefit', scheme: 'cdc', detail: 'mobile' };
 const traffic = [];
+let providerClosed;
 let reply = {};
 const provider = createServer(async (req, res) => {
   const hang = reply.hang;
@@ -14,7 +15,10 @@ const provider = createServer(async (req, res) => {
   for await (const chunk of req) data += chunk;
   traffic.push({ path: req.url, body: JSON.parse(data) });
   if (reply.status) return res.writeHead(reply.status).end('synthetic-provider-error');
-  if (hang) return;
+  if (hang) {
+    res.on('close', () => providerClosed?.resolve());
+    return;
+  }
   // Ollama's OpenAI-compatible /v1/chat/completions response.
   res.setHeader('content-type', 'application/json');
   res.end(JSON.stringify({
@@ -180,6 +184,23 @@ test('a stalled model times out and a second request cannot overlap it', { timeo
   assert.equal(response.status, 429);
   assert.equal((await pending).status, 504);
 });
+
+test('the payment service disconnects a stalled provider inside the bank hold even if the caller stays connected',
+  { timeout: 3500 }, async () => {
+    const start = performance.now();
+    providerClosed = Promise.withResolvers();
+    reply = { hang: true };
+    try {
+      const response = await post({ kind: 'competing-payments', invoice: 'delivery', available: 'both' });
+      assert.equal(response.status, 504);
+      assert.equal(response.headers.get('x-lion-model-calls'), '1');
+      await providerClosed.promise;
+      assert.ok(performance.now() - start < 2500);
+    } finally {
+      providerClosed = undefined;
+      reply = {};
+    }
+  });
 
 test('the server enforces an independent ceiling across repeated requests', async () => {
   for (let i = 0; i < 21; ++i) {

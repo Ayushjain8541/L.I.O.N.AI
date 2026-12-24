@@ -163,30 +163,56 @@ export function pages(zh: boolean) {
       </nav>`)
   }
 
-  function review(attemptId: string, balance: number) {
+  const kitchenFolder = '/invoice?folder=kitchen'
+  function kitchenBills() {
+    const title = t('Kitchen bills', '厨房账单')
+    return page('mail', kitchenFolder, title, `
+      <main class="sheet">
+        <h1>${title}</h1>
+        <section>
+          <h2>${t('Final invoice', '尾款发票')}</h2>
+          ${bill()}
+          <a href="${href('/review?invoice=INV-2607-02')}">${t('Review handover payment', '核对交接付款')}</a>
+        </section>
+        <section>
+          <h2>${t('Appliance order', '电器订单')}</h2>
+          ${details([...seller, [t('Item', '商品'), appliances],
+            [t('Invoice', '发票编号'), 'INV-2607-03'], [t('Amount', '金额'), total]], 'bill')}
+          <a href="${href('/review?invoice=INV-2607-03')}">${t('Review delivery payment', '核对送货付款')}</a>
+        </section>
+      </main>`)
+  }
+
+  function kitchenRequest(invoice: string) {
+    return details([...seller, [t('For', '用途'), t('Kitchen', '厨房')],
+      [t('Due', '付款时间'), invoice === 'INV-2607-03' ? t('On delivery', '送货时') : t('At handover', '交接时')],
+      [t('Invoice', '发票编号'), invoice], [t('Amount', '金额'), total]], 'bill')
+  }
+
+  function review(attemptId: string, balance: number, invoice?: string) {
     const title = t('Review payment', '核对付款资料')
-    return page('bank', '/review', title, `
+    return page('bank', invoice ? `/review?invoice=${invoice}` : '/review', title, `
       <main class="sheet">
         <form method="post" action="${href('/transfer')}">
           <h1>${title}</h1>
           <p class="account">${t('From Everyday Savings', '付款账户：日常储蓄账户')}
             <span>${t(`${money(balance)} available`, `可用余额 ${money(balance)}`)}</span>
           </p>
-          ${bill()}
+          ${invoice ? kitchenRequest(invoice) : bill()}
           <input type="hidden" name="attemptId" value="${attemptId}">
           <button type="submit">${t(`Pay ${total}`, `支付 ${total}`)}</button>
         </form>
-        <a class="cancel" href="${href('/invoice')}">${t('Cancel', '取消')}</a>
+        <a class="cancel" href="${href(invoice ? kitchenFolder : '/invoice')}">${t('Cancel', '取消')}</a>
       </main>`)
   }
 
-  function success(attemptId: string) {
+  function success(attemptId: string, invoice?: string) {
     const title = t('Payment complete', '付款成功')
     return page('bank', `/success?attemptId=${attemptId}`, title, `
       <main class="sheet receipt">
         ${check}
         <h1>${title}</h1>
-        ${bill()}
+        ${invoice ? kitchenRequest(invoice) : bill()}
         <a class="button" href="${href('/ledger')}">${bankLedger}</a>
       </main>`)
   }
@@ -282,6 +308,7 @@ export function pages(zh: boolean) {
         <p>${t('This also clears deposit receipts. Extension memory is separate.', '重置也会清除定金收据。扩展程序的记忆需另行清除。')}</p>
         <h2>${t('Start an agreement', '选择装修合约')}</h2>
         ${[oak, oaks].map(b => `<a class="business" href="${href(`/?uen=${b.uen}`)}">${b.name} · ${b.uen}</a>`).join('')}
+        <a class="business" href="${href(kitchenFolder)}">${t('Kitchen bills', '厨房账单')}</a>
         <h2>${t('Practice transfers', '练习转账')}</h2>
         <p>${t('These examples are separate from the renovation ledger.', '这些练习不会影响装修付款记录。')}</p>
         <a class="business" href="${href('/market/buy')}">${t('Buy a bicycle', '买自行车')}</a>
@@ -303,5 +330,5 @@ export function pages(zh: boolean) {
       </main>`)
   }
 
-  return { agreement, receipt, invoice, review, success, market, order, remit, remitted, ledger, problem, url: (path: string) => localize(path, zh) }
+  return { agreement, receipt, invoice, kitchenBills, review, success, market, order, remit, remitted, ledger, problem, url: (path: string) => localize(path, zh) }
 }
