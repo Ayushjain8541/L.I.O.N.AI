@@ -4,6 +4,8 @@ This private Chrome tab compares two deposit histories and a two-bill mail folde
 
 ## Launch
 
+**Portable recording:** [the recording guide](../../../../RECORDING.md) uses `node demo.mjs` at the repository root. The `--recording` launcher builds `.output/recording` with the public manifest key and fixed companion origin from `recording.ts`. It checks the actual installed ID. The normal unpacked output and profile remain separate. `node demo.mjs --check` opens the pass field without enabling AI. The **AI settings** link opens the extension's existing consent control in a tab.
+
 Use a clean checkout without hosted `.env` files, Node 22.13+ and pnpm 10. From the workspace root, install once:
 
 ```sh

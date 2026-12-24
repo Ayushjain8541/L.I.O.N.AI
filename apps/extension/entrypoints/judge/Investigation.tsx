@@ -25,6 +25,7 @@ export function Investigation({ zh, counts: m, active, consent }: {
     <div className="line">
       <h2 id="investigation">{t('Investigation', '调查')}</h2>
       <p>{active && `${active} · `}{status}{aiConfigured && ` · ${source}`}</p>
+      {hostedAi && <a href="/popup.html#ai" target="_blank" rel="noreferrer">{t('AI settings', 'AI 设置')}</a>}
     </div>
     <dl>
       <div><dt>{t('Agent-selected checks', '智能体选择的检查')}</dt>

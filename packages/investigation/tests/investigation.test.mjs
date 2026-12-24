@@ -124,6 +124,38 @@ test('hosted preflight and pass verification never buy inference; the gateway se
   }
 });
 
+test('the recording ID needs explicit approval and its own pass, with no impact on the original install', async () => {
+  const secret = 'synthetic-server-only-gateway-header';
+  const recording = 'c'.repeat(32);
+  const count = traffic.length;
+  const verify = async (source, signedFor) => {
+    const pass = createHmac('sha256', secret).update(`lion-demo-v1:${signedFor}`).digest('base64url');
+    const response = await fetch(endpoint, { method: 'HEAD', headers: {
+      origin: `chrome-extension://${source}`, authorization: `Bearer ${pass}`,
+    } });
+    return response.status;
+  };
+  Object.assign(process.env, { VERCEL: '1', LION_AI_PROVIDER: 'openai',
+    LION_AI_GATEWAY_SECRET: secret, LION_OPENAI_API_KEY: 'synthetic-key' });
+  delete process.env.LION_AI_RECORDING_ID;
+  try {
+    assert.equal(await verify(recording, recording), 403);
+    process.env.LION_AI_RECORDING_ID = recording;
+    assert.equal(await verify(recording, recording), 204);
+    assert.equal(await verify(recording, id), 403);
+    assert.equal(await verify(id, recording), 403);
+    assert.equal(await verify(id, id), 204);
+    assert.equal(await verify('e'.repeat(32), recording), 403);
+    assert.equal(traffic.length, count);
+  } finally {
+    delete process.env.LION_AI_RECORDING_ID;
+    delete process.env.VERCEL;
+    delete process.env.LION_AI_GATEWAY_SECRET;
+    delete process.env.LION_OPENAI_API_KEY;
+    process.env.LION_AI_PROVIDER = 'ollama';
+  }
+});
+
 test('missing config, private markers and unrelated or settled facts never reach a model', async () => {
   const count = traffic.length;
   delete process.env.LION_AI_PROVIDER;

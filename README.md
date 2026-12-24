@@ -2,6 +2,18 @@
 
 **L.I.O.N. helps older adults in Singapore stay independent online.** Designed for people aged 60 and above, it’s an intent-aware AI scam prevention agent that remembers what a senior is trying to accomplish and intervenes when an action conflicts with that goal.
 
+## Record the demo
+
+Download and extract this branch on the computer doing the recording. Install [Node.js 24 LTS with npm](https://nodejs.org/) and run this in the folder containing `demo.mjs`:
+
+```sh
+node demo.mjs
+```
+
+This installs dependencies and Chrome for Testing, opens a temporary browser profile and starts the fictional bank. Choose **Allow simulator access**. A and B work without a pass. For optional cloud AI, open **AI settings** in the judge tab before recording and enter the private recording pass there. Leave the terminal open. No manual extension setup, cloud account, email, family alerts or Ollama required.
+
+**[Recording guide: what to click, what to say, and how to reset](RECORDING.md)**. Run on a desktop with a visible browser. A remote coding environment can run `node demo.mjs --check` to test startup without showing a window or spending a model call.
+
 ## When every step looks legitimate
 
 A scam can unfold over weeks through familiar conversations, genuine websites and everyday payments. Checking each message or link in isolation can miss the one detail that changed. Seniors are left to spot it themselves, and family members cannot always be there to help.

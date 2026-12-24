@@ -61,13 +61,15 @@ let busy = false;
 export async function investigate(req: IncomingMessage, res: ServerResponse) {
   const finish = (status: number) => { res.writeHead(status).end(); };
   res.setHeader('Cache-Control', 'no-store');
-  const id = process.env.LION_AI_EXTENSION_ID;
+  const primary = process.env.LION_AI_EXTENSION_ID;
   const hosted = !!process.env.VERCEL ||
     (process.env.LION_AI_PROVIDER === 'openai' && process.env.LION_AI_GATEWAY_SECRET !== undefined);
-  if (!id || !/^[a-p]{32}$/.test(id) || req.headers.origin !== `chrome-extension://${id}` ||
+  const id = req.headers.origin?.match(/^chrome-extension:\/\/([a-p]{32})$/)?.[1];
+  if (!primary || !/^[a-p]{32}$/.test(primary) || !id ||
+      (id !== primary && (!hosted || id !== process.env.LION_AI_RECORDING_ID)) ||
       !authorized(req, id, hosted)) return finish(403);
   if (req.url !== '/api/investigate') return finish(400);
-  res.setHeader('Access-Control-Allow-Origin', req.headers.origin);
+  res.setHeader('Access-Control-Allow-Origin', `chrome-extension://${id}`);
   res.setHeader('Access-Control-Expose-Headers', 'x-lion-model-calls');
   if (req.method === 'OPTIONS') {
     res.setHeader('Access-Control-Allow-Headers', 'content-type, authorization');

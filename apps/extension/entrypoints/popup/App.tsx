@@ -3,6 +3,7 @@ import { currentSite, type Site } from '../../site';
 import { getLanguage, type Language } from '../../language';
 import { Home } from './Home';
 import { Settings } from './Settings';
+import { AiSettings } from '../../investigation/AiSettings';
 import './popup.css';
 
 export function App() {
@@ -18,6 +19,14 @@ export function App() {
   }, [language]);
 
   if (site === undefined || !language) return null;
+  if (location.hash === '#ai') {
+    const zh = language === 'zh-Hans';
+    return <main>
+      <h1>{zh ? 'L.I.O.N. AI 设置' : 'L.I.O.N. AI settings'}</h1>
+      <AiSettings zh={zh} />
+      <button className="plain" onClick={() => window.close()}>{zh ? '关闭此标签页' : 'Close this tab'}</button>
+    </main>;
+  }
   if (settings) {
     return (
       <Settings site={site} refresh={setSite} back={() => setSettings(false)}
