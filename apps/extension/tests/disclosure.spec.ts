@@ -182,8 +182,15 @@ test('changing the document base invalidates an acknowledged relative destinatio
   await tabTo(page, 'I understand the risk of sharing these details');
   await page.keyboard.press('Space');
   await tabTo(page, 'Continue anyway');
-  await page.evaluate(() => document.head.insertAdjacentHTML('afterbegin', '<base href="/different/">'));
+  // Change the route on the same Enter that activates Continue. If a frame
+  // passes first, closing the old dialog can return focus to Update delivery.
+  await page.evaluate(() => {
+    window.addEventListener('keydown', () => {
+      document.head.insertAdjacentHTML('afterbegin', '<base href="/different/">');
+    }, { capture: true, once: true });
+  });
   await page.keyboard.press('Enter');
+  await expect(page.locator('base')).toHaveAttribute('href', '/different/');
   await expect.poll(async () => (await controls(page)).filter(c => /dialog/.test(c.role)))
     .toMatchObject([{ role: 'dialog', name: /banking password/i }]);
   expect(shop.posts).toEqual([]);
