@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { currentSite, type Site } from '../../site';
 import { saveLanguage, type Language } from '../../language';
+import { MemorySettings } from '../../commitments/MemorySettings';
 
 interface Props {
   site?: Site | null;
@@ -65,6 +66,7 @@ export function Settings({ site, refresh, back, language, changeLanguage }: Prop
             'Site access hasn’t changed. You can still ask for a check.'}</p>}
         </section>
       )}
+      <MemorySettings zh={zh} />
     </main>
   );
 }
