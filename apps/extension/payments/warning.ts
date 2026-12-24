@@ -40,8 +40,10 @@ export function showStop(bill: Bill, { expected, corrected, language }: Comparis
     zh ? `这笔 ${amount} 的收款公司和您${corrected ? '确认的公司' : '之前付款的公司'}不同。请拨打原合约上的电话号码，联系承包商。` :
       `This ${amount} would go to a different company from the one you ${corrected ? 'confirmed' : 'paid before'}. ` +
         'Call your contractor using the number on your original contract.',
-    zh ? `您确认的尾款收款公司编号（UEN）是 ${expected}。银行显示的编号是 ${bill.businessUen}。` :
-      `You confirmed company number (UEN) ${expected} for this final instalment. The bank shows UEN ${bill.businessUen}.`,
+    zh ? `您确认的收款公司编号（UEN）是 ${expected}，银行显示的是 ${bill.businessUen}。` +
+      '如果承包商在电话中确认收款公司已更改，请在 L.I.O.N. 中选择「设置」→「记忆」→「更正公司」。' :
+      `You confirmed company number (UEN) ${expected} for this final instalment. The bank shows UEN ${bill.businessUen}. ` +
+      'If your contractor confirms a change by phone, open L.I.O.N. → Settings → Memory → Correct company.',
     notice);
 }
 

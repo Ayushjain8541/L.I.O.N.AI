@@ -13,6 +13,17 @@ function discard(form: HTMLFormElement) {
   form.replaceWith(...form.childNodes);
 }
 
+function closeReview(form: HTMLFormElement, language: Language) {
+  const note = document.createElement('p');
+  note.lang = language;
+  note.role = 'status';
+  note.textContent = language === 'zh-Hans'
+    ? 'L.I.O.N.：此付款页面已关闭。核实收款公司后，请在银行重新发起付款。'
+    : 'L.I.O.N.: This review is closed. After checking the company, start a new payment with your bank.';
+  form.querySelector('h1')?.after(note);
+  discard(form);
+}
+
 function observeInvoice() {
   function capture() {
     const section = document.querySelector('main section');
@@ -45,6 +56,7 @@ export function protectPayment(onCancelled?: (incident: CancelledPayment) => Pro
   if (location.pathname === '/invoice') return observeInvoice();
   if (location.pathname !== '/review') return;
 
+  const review = { entry: window.navigation.currentEntry?.key, openedAt: performance.timeOrigin };
   let language: Language = 'en';
   void chrome.runtime.sendMessage({ type: 'lion:language' }).then(saved => {
     if (saved === 'zh-Hans') language = saved;
@@ -69,9 +81,24 @@ export function protectPayment(onCancelled?: (incident: CancelledPayment) => Pro
       close = showUncertain();
       return;
     }
-    void chrome.runtime.sendMessage({ type: 'lion:review', bill }).then((result: PaymentDecision | undefined) => {
-      if (!attempted && observed === signature && result?.outcome === 'unlinked') close = showUncertain();
+    void chrome.runtime.sendMessage({ type: 'lion:review', bill, review }).then((result: PaymentDecision | undefined) => {
+      if (attempted || observed !== signature || !form?.isConnected) return;
+      if (result?.outcome === 'unlinked') close = showUncertain();
+      if (result?.outcome === 'closed') {
+        attempted = form;
+        closeReview(form, result.language);
+      }
     }).catch(() => {});
+  }
+  function refresh() {
+    observed = undefined;
+    check();
+  }
+  function changed(message: { type: string }) {
+    if (message.type === 'lion:memory-changed') refresh();
+  }
+  function restored(event: PageTransitionEvent) {
+    if (event.persisted) refresh();
   }
   // requestSubmit() alone can also produce isTrusted submit events. Bind the
   // hold to native activation of Pay (including Enter or Space), for one turn.
@@ -123,11 +150,14 @@ export function protectPayment(onCancelled?: (incident: CancelledPayment) => Pro
       close = showIncomplete(language);
     }
     abandon = cancel;
-    void chrome.runtime.sendMessage({ type: 'lion:payment', bill }).then((result: PaymentDecision | undefined) => {
+    void chrome.runtime.sendMessage({ type: 'lion:payment', bill, review }).then((result: PaymentDecision | undefined) => {
       if (abandon !== cancel) return;
       if (performance.now() >= deadline || !form.isConnected || changes.takeRecords().length ||
           JSON.stringify(bill) !== JSON.stringify(readPayment(form, submitter))) return incomplete();
-      if (result?.outcome === 'cancel') {
+      if (result?.outcome === 'closed') {
+        finish();
+        closeReview(form, result.language);
+      } else if (result?.outcome === 'cancel') {
         cancel();
         // A single final fact, with no form, resumption handle or evidence.
         const incident: CancelledPayment = {
@@ -160,6 +190,8 @@ export function protectPayment(onCancelled?: (incident: CancelledPayment) => Pro
     close = showUnknown(language);
   }
   const leave = () => abandon?.();
+  chrome.runtime.onMessage.addListener(changed);
+  window.addEventListener('pageshow', restored);
   window.addEventListener('click', activate, true);
   window.addEventListener('pagehide', leave);
   window.addEventListener('submit', submit, true);
@@ -169,6 +201,8 @@ export function protectPayment(onCancelled?: (incident: CancelledPayment) => Pro
   function stop() {
     observed = undefined;
     abandon?.();
+    chrome.runtime.onMessage.removeListener(changed);
+    window.removeEventListener('pageshow', restored);
     window.removeEventListener('click', activate, true);
     window.removeEventListener('pagehide', leave);
     window.removeEventListener('formdata', constructed, true);

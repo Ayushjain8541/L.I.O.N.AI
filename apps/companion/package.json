@@ -3,8 +3,8 @@
   "version": "0.1.0",
   "private": true,
   "scripts": {
-    "build": "next build",
-    "dev": "next dev",
+    "build": "node scripts/ocr.mjs && next build",
+    "dev": "node scripts/ocr.mjs && next dev",
     "start": "next start",
     "typecheck": "next typegen && tsc --noEmit",
     "test": "playwright test"
@@ -27,12 +27,15 @@
     "@axe-core/playwright": "4.14.1",
     "@playwright/test": "1.65.1",
     "@tailwindcss/postcss": "4.3.5",
+    "@tesseract.js-data/chi_sim": "1.0.0",
+    "@tesseract.js-data/eng": "1.0.0",
     "@types/node": "26.6.12",
     "@types/react": "19.3.4",
     "@types/react-dom": "19.3.0",
     "playwright-core": "1.65.1",
     "postcss": "8.5.35",
     "tailwindcss": "4.3.5",
+    "tesseract.js-core": "7.0.0",
     "typescript": "~6.0.3"
   }
 }
