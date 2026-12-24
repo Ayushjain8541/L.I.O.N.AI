@@ -1,8 +1,14 @@
 import { defineBackground } from 'wxt/utils/define-background';
 import { syncSites } from '../registration';
+import { getLanguage } from '../language';
 import { registerDeposits } from '../commitments/worker';
 
 export default defineBackground(() => {
+  chrome.runtime.onMessage.addListener((message, _sender, respond) => {
+    if (message?.type !== 'lion:language') return;
+    void getLanguage().then(respond);
+    return true;
+  });
   registerDeposits();
   // Serialize Chrome's permission events so a quick revoke always wins.
   let pending = Promise.resolve();

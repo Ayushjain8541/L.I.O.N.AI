@@ -1,5 +1,6 @@
 import { defineContentScript } from 'wxt/utils/define-content-script';
 import { visibleRequest } from '../check';
+import { protectDisclosures } from '../disclosure/protect';
 import { watchDeposit } from '../commitments/deposit';
 
 export default defineContentScript({
@@ -7,22 +8,26 @@ export default defineContentScript({
   noScriptStartedPostMessage: true,
   main(ctx) {
     const pattern = `${location.protocol}//${location.hostname}/*`;
+    const disclosures = protectDisclosures();
     const stopDeposit = watchDeposit();
     let latest = visibleRequest();
     let frame = 0;
     function check() {
       frame = 0;
       latest = visibleRequest();
+      disclosures.check();
     }
 
     const observer = new MutationObserver(() => {
       if (!frame) frame = requestAnimationFrame(check);
     });
     observer.observe(document, {
-      subtree: true, childList: true, attributes: true,
-      attributeFilter: ['type', 'autocomplete', 'hidden', 'disabled', 'readonly', 'class', 'style'],
+      subtree: true, childList: true, attributes: true, characterData: true,
+      attributeFilter: ['type', 'autocomplete', 'hidden', 'disabled', 'readonly', 'class', 'style',
+        'aria-label', 'aria-labelledby', 'placeholder', 'for', 'id', 'form', 'action', 'formaction'],
     });
     function stop() {
+      disclosures.stop();
       stopDeposit?.();
       observer.disconnect();
       cancelAnimationFrame(frame);
