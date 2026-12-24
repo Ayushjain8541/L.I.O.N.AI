@@ -4,7 +4,7 @@ import {
   ArrowLeft, ChevronDown, ChevronRight, CircleHelp, CreditCard, LockKeyhole, ShieldCheck, Smartphone,
 } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
-import { CompanionHeader, type Language } from "@/components/companion-header";
+import { CompanionHeader, preferredLanguage, type Language } from "@/components/companion-header";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { Contacts } from "./contacts";
 import { copy } from "./copy";
@@ -27,10 +27,7 @@ export function Recovery() {
   const text = copy[language];
 
   useEffect(() => {
-    // Only the language choice travels from the checker, in a local fragment.
-    if (location.hash === "#zh-Hans" || (location.hash !== "#en" && /^zh(?:-|$)/i.test(navigator.language))) {
-      setLanguage("zh-Hans");
-    }
+    setLanguage(preferredLanguage());
   }, []);
 
   useEffect(() => { document.title = text.title; }, [text]);

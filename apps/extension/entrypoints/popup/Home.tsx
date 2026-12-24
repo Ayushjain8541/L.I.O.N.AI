@@ -112,7 +112,7 @@ export function Home({ site, language, openSettings }: Props) {
       </button>
       {answer && <p className="answer" role="alert">{findings[language][answer]}</p>}
       <footer>
-        <a href={`${companion}/recovery`} target="_blank" rel="noreferrer">
+        <a href={`${companion}/recovery#${language}`} target="_blank" rel="noreferrer">
           {zh ? '我被骗了' : 'I’ve been scammed'}
         </a>
         <button className="plain" onClick={openSettings}>{zh ? '设置' : 'Settings'}</button>

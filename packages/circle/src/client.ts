@@ -3,7 +3,7 @@ import { createClient, type SupabaseClient, type SupportedStorage } from '@supab
 export interface Circle {
   client: SupabaseClient
   simulation: boolean
-  alertUrl: string | null
+  alertUrl: string
 }
 
 export interface Pair {
@@ -34,7 +34,9 @@ export function createCircle({ demoUrl, companionOrigin, url, key, storage: sess
     if (url || key || !loopback.test(demoUrl) || !loopback.test(companionOrigin)) return null
     url = demoUrl
     key = 'local-demo'
-  } else if (!url?.match(/^https:\/\/[a-z0-9-]+\.supabase\.co$/) || !key?.startsWith('sb_publishable_')) {
+  } else if (!url?.match(/^https:\/\/[a-z0-9-]+\.supabase\.co$/) || !key?.startsWith('sb_publishable_') ||
+      !URL.canParse(companionOrigin) || new URL(companionOrigin).protocol !== 'https:' ||
+      new URL(companionOrigin).origin !== companionOrigin) {
     return null
   }
   const client = createClient(url, key, {
@@ -49,8 +51,7 @@ export function createCircle({ demoUrl, companionOrigin, url, key, storage: sess
       }),
     },
   })
-  const service = demoUrl || (/^https:\/\/[a-z0-9.-]+(?::\d+)?$/i.test(companionOrigin) ? companionOrigin : null)
-  return { client, simulation: !!demoUrl, alertUrl: service && `${service}/api/circle-alert` }
+  return { client, simulation: !!demoUrl, alertUrl: `${demoUrl || companionOrigin}/api/circle-alert` }
 }
 
 /** Fresh RLS read. Only `outgoing` with an accepted contact permits sharing. */

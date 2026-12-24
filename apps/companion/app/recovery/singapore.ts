@@ -2,9 +2,11 @@
 // against the linked official directory before moving the review date.
 export const checked = "2026-12-24";
 
+const reviewedAt = Date.parse(`${checked}T00:00:00+08:00`);
+export const reviewExpires = reviewedAt + 90 * 86_400_000;
 export function contactsCurrent() {
-  const age = Date.now() - Date.parse(`${checked}T00:00:00+08:00`);
-  return age >= 0 && age < 90 * 86_400_000;
+  const now = Date.now();
+  return now >= reviewedAt && now < reviewExpires;
 }
 
 export const bankDirectory = "https://www.scamshield.gov.sg/bank-s-anti-scam-hotline/";

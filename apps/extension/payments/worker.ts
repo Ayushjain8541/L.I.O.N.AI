@@ -2,6 +2,7 @@ import { isCompanyUen, isSimulator } from '../commitments/deposit';
 import { getCommitment, mayObserve, memoryControl } from '../commitments/memory';
 import { getLanguage, type Language } from '../language';
 import { cancelledAlert } from './alert';
+import { currentPairing } from '../circle';
 import { chooseCheck, hasAiConsent, recordPaymentCheck } from '../investigation/client';
 import { validBill, validReference, type Bill, type KitchenPayment, type Reference } from './bill';
 
@@ -133,7 +134,7 @@ export async function assessInstalment(
 }
 
 export function registerPayments() {
-  const awaitingDiscard = new Map<string, Language>();
+  const awaitingDiscard = new Map<string, { language: Language; pairing?: string }>();
   const pending = new Map<string, AbortController>();
   // Order invoice writes, invalidation and the next document's lookup even
   // when Chrome navigates before the storage operation has completed.
@@ -165,10 +166,10 @@ export function registerPayments() {
       // A policy decision alone is insufficient: wait for the one discard
       // signal from that exact top-level document in the isolated world.
       if (!document || url.pathname !== '/review' || typeof message.incidentId !== 'string') return;
-      const language = awaitingDiscard.get(document);
-      if (!language) return;
+      const decision = awaitingDiscard.get(document);
+      if (!decision) return;
       awaitingDiscard.delete(document);
-      void cancelledAlert(url.origin, message.incidentId, language).then(respond);
+      void cancelledAlert(url.origin, message.incidentId, decision.language, decision.pairing).then(respond);
       return true;
     }
     if (message.type === 'lion:abort-review') {
@@ -184,9 +185,9 @@ export function registerPayments() {
       if (controller && document) pending.set(document, controller);
       const signal = controller && AbortSignal.any([controller.signal, AbortSignal.timeout(1_900)]);
       void writes.then(() => assessInstalment(tab, url.origin, message.bill, stage, message.review, signal))
-        .then(result => {
+        .then(async result => {
           if (document && stage === 'submit' && result?.outcome === 'cancel') {
-            awaitingDiscard.set(document, result.language);
+            awaitingDiscard.set(document, { language: result.language, pairing: await currentPairing() });
             setTimeout(() => awaitingDiscard.delete(document), 3_000);
           }
           respond(result);

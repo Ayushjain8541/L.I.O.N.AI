@@ -1,5 +1,7 @@
 # Trusted Circle browser journeys
 
+The intercepted hosted tests require `openssl` for a one-run self-signed HTTPS companion on loopback. Only the disposable companion test browser accepts this test certificate; all hosted Auth calls are intercepted. `CIRCLE_TEST_OTP=incomplete` verifies that a missing companion URL disables hosted pairing. The re-pair regression delays a worker membership read while both users replace the pairing.
+
 `judge.spec.ts` follows the [judge walkthrough](../entrypoints/judge/CONTEXT.md) with a paired account. Reset the first bank attempt, complete the matching control and acknowledge the original cancellation on the companion. Assert that only one alert reached the contact.
 
 Follow the [Circle guide](../../../packages/circle/CONTEXT.md) for the two-account walkthrough, local ports and the [sharing rule](../../../docs/product/experience.md#trusted-circle). Use synthetic accounts and fresh profiles. The installed extension is the senior's device. Playwright's mobile `page` is a separate companion session.
