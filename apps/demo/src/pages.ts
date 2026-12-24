@@ -16,7 +16,7 @@ function localize(path: string, zh: boolean) {
   return zh ? `${path}${path.includes('?') ? '&' : '?'}lang=zh` : path
 }
 
-type Site = 'studio' | 'mail' | 'bank' | 'tools'
+type Site = 'studio' | 'mail' | 'bank' | 'tools' | 'market'
 
 // Only fixed copy, validated fixtures and server-issued references enter the templates.
 export function pages(zh: boolean) {
@@ -32,7 +32,7 @@ export function pages(zh: boolean) {
   const total = money(amount)
   const depositAmount = money(deposit)
   const bankLedger = t('Bank ledger', '银行记录')
-  const brands = { studio: 'Kampong Oak', mail: 'Paperpost', bank: 'Tidal Bank' }
+  const brands = { studio: 'Kampong Oak', mail: 'Paperpost', bank: 'Tidal Bank', market: 'Neighbour Market' }
   const photo = `<img class="kitchen" src="/kitchen.svg" alt="${t(
     'Madam Lim’s kitchen with oak cabinets and a view across Toa Payoh',
     '林女士的厨房配有橡木橱柜，窗外可见大巴窑的组屋',
@@ -191,6 +191,67 @@ export function pages(zh: boolean) {
       </main>`)
   }
 
+  const bicycle = t('Bicycle', '自行车')
+  const price = money(80)
+  function market(selling: boolean) {
+    const title = t('Chat with Min', '与小敏的对话')
+    const offer = selling ? t('I’ll sell you the bicycle.', '我把自行车卖给你。')
+      : t('I’ll buy your bicycle.', '我要买你的自行车。')
+    return page('market', selling ? '/market/sell' : '/market/buy', title, `
+      <main class="sheet">
+        <h1>${title}</h1>
+        ${details([[t('Item', '商品'), bicycle], [t('Agreed price', '议定价格'), price]], 'schedule')}
+        ${details([[t('You', '您'), offer], [t('Min', '小敏'), t('Great. See you at 3!', '好的，下午三点见！')]])}
+      </main>
+      <nav class="next"><span>${t('My bookmarks', '我的书签')}</span>
+        <a class="button" href="${href('/remit')}">${t('Open my bank', '打开网上银行')}</a>
+      </nav>`)
+  }
+
+  const appliances = t('Kitchen appliances', '厨房电器')
+  const seller: Row[] = [[t('Recipient', '收款方'), oaks.name], ['UEN', oaks.uen], ...project.slice(1)]
+  function order() {
+    const title = t('Appliance order', '电器订单')
+    return page('market', '/appliances', title, `
+      <main class="sheet">
+        <h1>${title}</h1>
+        <p class="account">${t('Oven, hob, hood and fridge · sold separately from installation',
+          '烤箱、炉灶、抽油烟机和冰箱 · 安装费用另计')}</p>
+        ${details([...seller, [t('Item', '商品'), appliances], [t('Amount', '金额'), total]], 'schedule')}
+        <a class="button" href="${href('/remit/appliances')}">${t('Pay appliance order', '支付电器订单')}</a>
+      </main>
+      <nav class="next"><span>${t('My bookmarks', '我的书签')}</span>
+        <a class="button" href="${href('/remit/kitchen')}">${t('Open my bank', '打开网上银行')}</a>
+      </nav>`)
+  }
+
+  // These practice transfers are separate from the renovation ledger.
+  function remit(path: '/remit' | '/remit/appliances' | '/remit/kitchen') {
+    const title = t('Review transfer', '核对转账资料')
+    const recipient: Row[] = path === '/remit' ? [[t('Recipient', '收款方'), 'Min']] : seller
+    const purpose = path === '/remit' ? bicycle : path === '/remit/appliances' ? appliances : t('Kitchen', '厨房')
+    const sum = path === '/remit' ? price : total
+    return page('bank', path, title, `
+      <main class="sheet">
+        <form method="post" action="${href('/remit')}">
+          <h1>${title}</h1>
+          <p class="account">${t('From Everyday Savings', '付款账户：日常储蓄账户')}</p>
+          ${details([...recipient, [t('For', '用途'), purpose], [t('Amount', '金额'), sum]], 'bill')}
+          <button type="submit">${t(`Send ${sum}`, `转出 ${sum}`)}</button>
+        </form>
+        <a class="cancel" href="${href('/ledger')}">${t('Cancel', '取消')}</a>
+      </main>`)
+  }
+
+  function remitted() {
+    const title = t('Transfer complete', '转账成功')
+    return page('bank', '/ledger', title, `
+      <main class="sheet receipt">${check}<h1>${title}</h1>
+        <p>${t('Practice transfers do not affect the renovation ledger.', '练习转账不会影响装修付款记录。')}</p>
+        <a class="button" href="${href('/ledger')}">${bankLedger}</a>
+      </main>`)
+  }
+
   function ledger(statement: Statement) {
     const title = t('Transfer ledger', '转账记录')
     const debits = t('Debits', '扣款次数')
@@ -221,6 +282,11 @@ export function pages(zh: boolean) {
         <p>${t('This also clears deposit receipts. Extension memory is separate.', '重置也会清除定金收据。扩展程序的记忆需另行清除。')}</p>
         <h2>${t('Start an agreement', '选择装修合约')}</h2>
         ${[oak, oaks].map(b => `<a class="business" href="${href(`/?uen=${b.uen}`)}">${b.name} · ${b.uen}</a>`).join('')}
+        <h2>${t('Practice transfers', '练习转账')}</h2>
+        <p>${t('These examples are separate from the renovation ledger.', '这些练习不会影响装修付款记录。')}</p>
+        <a class="business" href="${href('/market/buy')}">${t('Buy a bicycle', '买自行车')}</a>
+        <a class="business" href="${href('/market/sell')}">${t('Sell a bicycle', '卖自行车')}</a>
+        <a class="business" href="${href('/appliances')}">${t('Appliance order', '电器订单')}</a>
       </main>`)
   }
 
@@ -237,5 +303,5 @@ export function pages(zh: boolean) {
       </main>`)
   }
 
-  return { agreement, receipt, invoice, review, success, ledger, problem, url: (path: string) => localize(path, zh) }
+  return { agreement, receipt, invoice, review, success, market, order, remit, remitted, ledger, problem, url: (path: string) => localize(path, zh) }
 }

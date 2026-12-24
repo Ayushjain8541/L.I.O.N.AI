@@ -1,0 +1,19 @@
+# Renovation payments
+
+This adapter supports the [simulator’s native payment form](../../demo/CONTEXT.md) on a granted loopback site. Read the [commitment guide](../CONTEXT.md#renovation-commitments), [decision authority](../../../docs/adr/0002-decision-authority.md) and [privacy boundary](../../../docs/adr/0001-local-memory.md).
+
+## Try it
+
+Build and install `@lion/extension`, start `pnpm --filter @lion/demo dev`, grant site access and confirm the deposit as described in the commitment guide. Leave the simulator running. Restart Chrome with the same profile, return to the receipt and follow **Open mail → Open my bank** in the same tab. Press **Pay S$18,400**. Check **Why?**, then **Leave payment**. This replaces the bank review with a blank tab. Escape or **Close** instead leaves a read-only review.
+
+Inspect `/ledger` or `GET /api/ledger` independently in another tab. The first agreement should leave 0 requests, 0 debits and S$50,000. Reset the simulator and clear extension memory separately. Start the second agreement from the ledger, confirm its deposit, then repeat with the identical final screen. Expect one request, one debit and S$31,600. Switch Settings to 简体中文 and the simulator to 中文 to repeat in Mandarin.
+
+`pnpm --filter @lion/extension test tests/payment.spec.ts` builds the extension and runs the real bank, isolated Chrome profiles and accessibility checks. The delay cases temporarily suspend the extension worker via Chrome DevTools. The bypass case forwards a real simulated transfer and withholds the receipt.
+
+## Interfaces and limits
+
+- `bill.ts` reads visible bilingual rows only. `/invoice` and `/review` must share a valid project, activity, milestone, invoice number and amount. Both need a visible company UEN. The destination for the comparison comes from the bank. Labels, page claims, hidden fields, dates, query strings and model verdicts cannot confirm a change.
+- `worker.ts` registers internal messages from the granted top-level simulator document. A digest binds the bill to the exact origin, including port, and memory version for 15 minutes. The `storage` permission allows extension-only `chrome.storage.session` to keep that digest and time across worker sleeps, keyed by tab and site grant. Closing a tab, revoking the site or ending the browser session clears that scope. No raw invoice, token or credentials enter storage. Disabling or clearing memory invalidates the link.
+- `assessInstalment(tab, origin, bill, stage)` runs in the worker after pending invoice writes. `review` can advise on an unlinked bill. `submit` rechecks the active user-confirmed commitment and compares the current UEN locally. A correction in Memory replaces the intended business for a new review. For competing purchases, resolve the relationship before applying this local rule. Keep agent output outside the gate.
+- `protectPayment(onCancelled?)` runs in the isolated monitor. Only a native activation of Pay can release one unchanged form after a quiet or unlinked result. Unknown destinations and unlinked contradictions get non-blocking guidance. Checks have a 2.5 second local deadline. Timeout, page change, revocation or worker failure cannot replay the held submission. `warning.ts` shows a confirmed stop only after preventing the native event and removing the submission controls. A bypass such as `form.submit()` can reach the bank; form construction alone warrants uncertainty. This guarantee excludes arbitrary scripts, other banking sites and other submission paths.
+- A `CancelledPayment` observer receives one local incident ID, time, concern, action and outcome after discard. No DOM event, sharing, alert delivery or acknowledgement is implicit. Check current mutual authorisation before any delivery. The callback has no authority over payment or memory.

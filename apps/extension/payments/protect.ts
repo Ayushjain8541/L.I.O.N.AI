@@ -1,0 +1,180 @@
+import { isSimulator, visible } from '../commitments/deposit';
+import { isReview, readBill, readPayment } from './bill';
+import { showIncomplete, showStop, showUncertain, showUnknown } from './warning';
+import type { Language } from '../language';
+import type { PaymentDecision } from './worker';
+
+const checkLimitMs = 2_500;
+
+// Keep the review readable, but destroy the native submission and its opaque
+// attempt token. This is final even if the senior later revokes site access.
+function discard(form: HTMLFormElement) {
+  form.querySelectorAll('input,button').forEach(control => control.remove());
+  form.replaceWith(...form.childNodes);
+}
+
+function observeInvoice() {
+  function capture() {
+    const section = document.querySelector('main section');
+    const final = ['Final invoice', '尾款发票'].includes(visible(section?.querySelector('h2') ?? null));
+    const bill = final ? readBill(section) : undefined;
+    void chrome.runtime.sendMessage({ type: 'lion:invoice', bill }).catch(() => {});
+  }
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', capture, { once: true });
+  else capture();
+  window.addEventListener('click', capture, true);
+  return {
+    stop() {
+      document.removeEventListener('DOMContentLoaded', capture);
+      window.removeEventListener('click', capture, true);
+    },
+  };
+}
+
+export interface CancelledPayment {
+  incidentId: string;
+  at: number;
+  concern: 'payment-diversion';
+  action: 'transfer';
+  outcome: 'cancelled';
+}
+
+export function protectPayment(onCancelled?: (incident: CancelledPayment) => void):
+  { check?(): void; stop(): void } | undefined {
+  if (!isSimulator(new URL(location.href))) return;
+  if (location.pathname === '/invoice') return observeInvoice();
+  if (location.pathname !== '/review') return;
+
+  let language: Language = 'en';
+  void chrome.runtime.sendMessage({ type: 'lion:language' }).then(saved => {
+    if (saved === 'zh-Hans') language = saved;
+  }).catch(() => {});
+  let attempted: HTMLFormElement | undefined;
+  let abandon: ((bypassed?: boolean) => void) | undefined;
+  let activated: HTMLButtonElement | undefined;
+  let release: HTMLElement | undefined;
+  let close: (() => void) | undefined;
+  let observed: string | undefined;
+  function check() {
+    if (attempted || document.readyState === 'loading') return;
+    const form = document.querySelector<HTMLFormElement>('main form');
+    const bill = form && isReview(form) ? readPayment(form, form.querySelector('button')) : null;
+    const signature = JSON.stringify(bill) ?? 'incomplete';
+    if (observed === signature) return;
+    observed = signature;
+    close?.();
+    close = undefined;
+    if (bill === null) return;
+    if (!bill) {
+      close = showUncertain();
+      return;
+    }
+    void chrome.runtime.sendMessage({ type: 'lion:review', bill }).then((result: PaymentDecision | undefined) => {
+      if (!attempted && observed === signature && result?.outcome === 'unlinked') close = showUncertain();
+    }).catch(() => {});
+  }
+  // requestSubmit() alone can also produce isTrusted submit events. Bind the
+  // hold to native activation of Pay (including Enter or Space), for one turn.
+  function activate(event: MouseEvent) {
+    if (!event.isTrusted || !(event.target instanceof Element)) return;
+    activated = event.target.closest('button') ?? undefined;
+    window.setTimeout(() => { activated = undefined; }, 0);
+  }
+  function submit(event: SubmitEvent) {
+    if (!event.isTrusted || !event.cancelable || event.defaultPrevented ||
+        !(event.target instanceof HTMLFormElement)) return;
+    const form = event.target;
+    const { submitter } = event;
+    if (release && release === submitter && attempted === form) {
+      release = undefined;
+      return;
+    }
+    if (attempted && (attempted === form || isReview(form))) {
+      event.preventDefault();
+      event.stopImmediatePropagation();
+      return;
+    }
+    const bill = readPayment(form, submitter ?? form.querySelector('button'));
+    if (!bill) return;
+    event.preventDefault();
+    event.stopImmediatePropagation();
+    if (!event.defaultPrevented || !navigator.userActivation.isActive || !submitter || submitter !== activated) return;
+    activated = undefined;
+    attempted = form;
+    close?.();
+    const deadline = performance.now() + checkLimitMs;
+    const timer = window.setTimeout(incomplete, checkLimitMs);
+    // A destination can change and change back between checks. Watch the
+    // whole native form without inspecting any submitted values.
+    const changes = new MutationObserver(incomplete);
+    changes.observe(form, { attributes: true, characterData: true, childList: true, subtree: true });
+    function finish() {
+      changes.disconnect();
+      clearTimeout(timer);
+      abandon = undefined;
+    }
+    function cancel(bypassed = false) {
+      finish();
+      if (!bypassed) discard(form);
+    }
+    function incomplete() {
+      if (abandon !== cancel) return;
+      cancel();
+      close = showIncomplete(language);
+    }
+    abandon = cancel;
+    void chrome.runtime.sendMessage({ type: 'lion:payment', bill }).then((result: PaymentDecision | undefined) => {
+      if (abandon !== cancel) return;
+      if (performance.now() >= deadline || !form.isConnected || changes.takeRecords().length ||
+          JSON.stringify(bill) !== JSON.stringify(readPayment(form, submitter))) return incomplete();
+      if (result?.outcome === 'cancel') {
+        cancel();
+        close = showStop(bill, result);
+        // A single final fact, with no form, resumption handle or evidence.
+        onCancelled?.({
+          incidentId: crypto.randomUUID(), at: Date.now(),
+          concern: 'payment-diversion', action: 'transfer', outcome: 'cancelled',
+        });
+      } else if (result?.outcome === 'quiet' || result?.outcome === 'unlinked') {
+        finish();
+        // Admit only the synchronous native event for this very button.
+        // Never reopen the gate while the bank response is in flight.
+        release = submitter;
+        try {
+          HTMLFormElement.prototype.requestSubmit.call(form, submitter);
+        } finally {
+          release = undefined;
+        }
+      } else incomplete();
+    }, incomplete);
+  }
+  // A native form.submit() skips the cancellable event. Form construction
+  // alone proves neither delivery nor prevention. Invalidate any reply.
+  function constructed(event: FormDataEvent) {
+    const form = event.target;
+    if (!event.isTrusted || !(form instanceof HTMLFormElement) ||
+        (form === attempted && !abandon) || !isReview(form)) return;
+    attempted = form;
+    abandon?.(true);
+    close?.();
+    close = showUnknown(language);
+  }
+  const leave = () => abandon?.();
+  window.addEventListener('click', activate, true);
+  window.addEventListener('pagehide', leave);
+  window.addEventListener('submit', submit, true);
+  window.addEventListener('formdata', constructed, true);
+  document.addEventListener('DOMContentLoaded', check, { once: true });
+  check();
+  function stop() {
+    observed = undefined;
+    abandon?.();
+    window.removeEventListener('click', activate, true);
+    window.removeEventListener('pagehide', leave);
+    window.removeEventListener('formdata', constructed, true);
+    document.removeEventListener('DOMContentLoaded', check);
+    window.removeEventListener('submit', submit, true);
+    close?.();
+  }
+  return { check, stop };
+}
