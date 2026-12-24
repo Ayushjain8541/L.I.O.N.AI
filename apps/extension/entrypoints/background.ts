@@ -4,6 +4,7 @@ import { guidanceService } from '../guidance';
 import { syncSites } from '../registration';
 import { getLanguage } from '../language';
 import { registerDeposits } from '../commitments/worker';
+import { registerClarifications } from '../clarification/worker';
 import { registerPayments } from '../payments/worker';
 
 export default defineBackground(() => {
@@ -22,6 +23,7 @@ export default defineBackground(() => {
     return true;
   });
   registerDeposits();
+  registerClarifications();
   registerPayments();
   // Serialize Chrome's permission events so a quick revoke always wins.
   let pending = Promise.resolve();

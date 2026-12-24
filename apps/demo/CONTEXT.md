@@ -26,6 +26,24 @@ in `apps/demo` use `pnpm install --ignore-workspace` and `pnpm dev`.
    and choose **Kampong Oaks Interiors Pte Ltd** (`/?uen=202698421K`) for the other
    agreement. Reset extension memory separately before learning the new history.
 
+## Practice transfers
+
+For the [bicycle comparison](../../docs/product/singapore.md#carousell-an-s80-bicycle),
+grant site access first. From `/ledger` choose **Buy a bicycle** (`/market/buy`)
+or **Sell a bicycle** (`/market/sell`), then **Open my bank** in the same tab.
+Both conversations lead to the same `/remit` review for **Send S$80**. Try **Yes**
+then **I’m refunding the buyer**, or **Change answer** to correct a mistake.
+Start again from the conversation to replay. `?lang=zh` changes the site language;
+the extension has its own preference.
+
+For competing purchases, first confirm the default renovation deposit in L.I.O.N.
+On `/appliances` choose **Pay appliance order** for an explicit appliance purchase
+(`/remit/appliances`). Alternatively **Open my bank** shows only “Kitchen”
+(`/remit/kitchen`). Both have the same project reference, amount and seller.
+See the [extension’s relationship checks](../extension/clarification/CONTEXT.md).
+The practice forms send an empty `POST /remit` and show a simulated completion.
+They have no balance or ledger. Only `/review` exercises the renovation bank.
+
 ## Integration
 
 Read **visible** `main` headings, `dl` rows (`dt` + `dd`) and payment terms as
