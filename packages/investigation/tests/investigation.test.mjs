@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import { once } from 'node:events';
 import { createServer } from 'node:http';
+import { createHmac } from 'node:crypto';
 import { after, before, test } from 'node:test';
 import { investigate } from '@lion/investigation/server';
 
@@ -91,6 +92,38 @@ test('a public client cannot buy inference, even with a forged extension origin 
   }
 });
 
+test('hosted preflight and pass verification never buy inference; the gateway secret cannot be replayed', async () => {
+  const count = traffic.length;
+  const origin = `chrome-extension://${id}`;
+  const secret = 'synthetic-server-only-gateway-header';
+  const pass = createHmac('sha256', secret).update(`lion-demo-v1:${id}`).digest('base64url');
+  process.env.VERCEL = '1';
+  process.env.LION_AI_GATEWAY_SECRET = secret;
+  process.env.LION_AI_PROVIDER = 'openai';
+  process.env.LION_OPENAI_API_KEY = 'fake-test-key';
+  try {
+    const options = await fetch(endpoint, { method: 'OPTIONS', headers: { origin } });
+    assert.equal(options.status, 204);
+    assert.match(options.headers.get('access-control-allow-headers'), /authorization/);
+    const headers = { origin, authorization: `Bearer ${pass}` };
+    assert.equal((await fetch(endpoint, { method: 'HEAD', headers })).status, 204);
+    assert.equal((await fetch(endpoint, { method: 'HEAD', headers: { origin } })).status, 403);
+    assert.equal((await post(benefit)).status, 403);
+    assert.equal((await post(benefit, { 'x-lion-gateway': secret })).status, 403);
+    assert.equal((await post(benefit, { authorization: `Bearer ${secret}` })).status, 403);
+    assert.equal((await post(benefit, { ...headers, origin: 'https://page.test' })).status, 403);
+    assert.equal((await post({ ...benefit, name: 'fictional' }, headers)).status, 400);
+    delete process.env.LION_AI_GATEWAY_SECRET;
+    assert.equal((await post(benefit, headers)).status, 403);
+    assert.equal(traffic.length, count);
+  } finally {
+    delete process.env.VERCEL;
+    delete process.env.LION_AI_GATEWAY_SECRET;
+    delete process.env.LION_OPENAI_API_KEY;
+    process.env.LION_AI_PROVIDER = 'ollama';
+  }
+});
+
 test('missing config, private markers and unrelated or settled facts never reach a model', async () => {
   const count = traffic.length;
   delete process.env.LION_AI_PROVIDER;
@@ -129,9 +162,15 @@ test('a server-configured small cloud model reports token cost without exposing 
     const response = await post(benefit);
     assert.equal(response.status, 200);
     assert.equal(authorized, true);
-    assert.equal(traffic.at(-1).body.model, 'gpt-4.1-nano');
+    const { body } = traffic.at(-1);
+    assert.equal(body.model, 'gpt-6-luna');
+    assert.equal(body.reasoning_effort, 'none');
+    assert.equal(body.max_completion_tokens, 48);
+    assert.equal(body.max_tokens, undefined);
+    assert.equal(body.store, false);
+    assert.equal(body.response_format.json_schema.strict, true);
     assert.deepEqual(await response.json(), {
-      check: 'cdc-mobile', usage: { inputTokens: 140, outputTokens: 12, estimatedMicroUsd: 19 },
+      check: 'cdc-mobile', usage: { inputTokens: 140, outputTokens: 12, estimatedMicroUsd: 20 },
     });
   } finally {
     delete process.env.LION_OPENAI_API_KEY;

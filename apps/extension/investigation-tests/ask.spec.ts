@@ -143,7 +143,7 @@ test('bad, oversized and unavailable responses preserve local advice; no replay 
     { json: { check: 'cdc-mobile', usage, confirmed: true, consent: true, source: 'https://fake.test' } },
     { json: { check: 'compare-order', usage } },
     { json: { check: 'cdc-mobile', usage: { ...usage, outputTokens: 49 } } },
-    { json: { check: 'cdc-mobile', usage: { ...usage, estimatedMicroUsd: 72 } } },
+    { json: { check: 'cdc-mobile', usage: { ...usage, estimatedMicroUsd: 77 } } },
     { headers: { ...headers, 'x-lion-model-calls': '2' }, json: { check: 'cdc-mobile', usage } },
     { contentType: 'application/json', body: ' '.repeat(4096) + JSON.stringify({ check: 'cdc-mobile', usage }) },
     { status: 429 }, { status: 503 }, { status: 504 },

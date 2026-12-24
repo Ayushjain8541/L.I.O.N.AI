@@ -39,6 +39,20 @@ Each start resets the bank, this project and the measurements. Pairing, receipts
 
 **Optional checks:** Under **Why?**, open Trusted Circle or the recovery guide (start the companion for recovery). **Settings → Memory → Save cancelled payments locally** keeps the site, outcome and expiry for up to 30 days. To see an unresolved payment, confirm the first deposit and open `/review` in another tab on the same simulator. A different company without an invoice link prompts an independent check. Dismissing the guidance cannot send money. After checking, a new press of **Pay** is required.
 
+## Hosted AI demo
+
+For a [configured private deployment](packages/investigation/CONTEXT.md#hosted-demo), the presenter needs the authorised unpacked extension path and a demo pass. After the installation steps above, run this from that checkout, substituting the trusted companion origin:
+
+```sh
+pnpm --filter @lion/extension judge --hosted https://your-companion.example
+```
+
+The launcher opens a disposable browser and the fictional bank. It uses the hosted companion, TruthGuard and OpenAI GPT-6 Luna. No local model, email or family alerts are required. **Allow simulator access**, then open the L.I.O.N. toolbar icon → **Settings → AI demo pass → Allow AI checks**. Enter only the private pass. Keep it off screen. Closing Chrome or reloading the extension clears consent.
+
+**A and B** use local evidence. For a cloud comparison, choose **Reset & start C**, confirm the deposit, then **Bank ledger → Kitchen bills → Review handover payment**. Wait for **Final instalment** in the judge tab, return to the bank and press **Pay**. Expect a stop. Repeat C with **Review delivery payment** and look for **Appliance order**. This separate purchase should pay once. Each ambiguous review can use one shared attempt, even if it times out. Resetting the bank does not restore attempts.
+
+Only categories go to the investigation service. The extension checks the documents and recipient locally. If the service is unavailable, check the original paperwork independently. You can turn off AI to use the local clarification question.
+
 ## Full judge walkthrough
 
 Close the previous run. Keep hosted credentials and `.env` files out of the checkout. Start [Ollama](https://ollama.com/) at `127.0.0.1:11434` (`ollama serve` in another terminal if needed). Install the local model once with `ollama pull gemma2:9b`. Run **one** of these:

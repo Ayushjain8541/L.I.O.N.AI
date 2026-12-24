@@ -13,6 +13,8 @@ pnpm --filter @lion/extension exec playwright install chromium --no-shell
 
 **Bank and extension only:** `pnpm --filter @lion/extension judge`
 
+**Hosted AI:** `pnpm --filter @lion/extension judge --hosted https://your-companion.example`. Use the trusted [deployment origin](../../../../packages/investigation/CONTEXT.md#hosted-demo) without a path or trailing slash. This builds the extension with hosted investigation, public guidance and recovery, and leaves Circle off. Only the simulator runs locally. Keep the unpacked path tied to the authorised extension ID. `--check` verifies startup without consent or provider use. Never put the pass in a command or build variable.
+
 **Combined walkthrough** with simulated Trusted Circle and live, local Ollama:
 
 ```sh
@@ -28,7 +30,7 @@ The flags work independently. Omit `LION_LIVE_OLLAMA` for local comparisons with
 ## Before projecting
 
 1. Choose **Allow simulator access** and accept Chrome's host prompt. This is the normal optional site permission covering all HTTP ports on that hostname. Alternatively grant **Settings → Allow site access** on the simulator. Keep Memory on. For Mandarin select **Settings → 简体中文** and reload the judge before starting. The simulator follows that tab's language.
-2. For live reasoning choose **Settings → Allow AI checks** in the extension. The interactive launcher leaves consent off. The generic AI permission mentions cloud checks; this launch configures only local Ollama. **Controlled service** is for substituted test responses; **Live Ollama** requires the live setup above; other configured providers are labelled unverified. Inspect the measured call count and completed reads. AI off keeps local checks available.
+2. For live reasoning choose **Settings → Allow AI checks** in the extension. The interactive launcher leaves consent off. **Cloud configured** indicates an HTTPS build and requires a private demo pass for this session. **Controlled service** is for substituted local test responses; **Live Ollama** requires the local setup above. Inspect the measured call count and completed reads. AI off keeps local checks available.
 3. For paired alerts use the [synthetic pairing steps](../../../../packages/circle/CONTEXT.md#local-walkthrough): senior invites, contact accepts, senior refreshes. Optionally enable simulated push in the contact tab.
 
 ## Practice sequence

@@ -1,4 +1,4 @@
-import { withLocalModel } from './companion';
+import { allowChecks, hosted, withLiveModel } from './companion';
 import { dialogs, expect, grantSite, openPopup } from '../tests/chrome';
 import { confirmDeposit, test } from '../tests/renovation';
 import { judgePage, start } from '../tests/judge';
@@ -6,6 +6,7 @@ import { judgePage, start } from '../tests/judge';
 // Explicit opt-in via LION_LIVE_OLLAMA. A load-only local request, separate
 // from both measured investigations. No inference, prompt or download.
 test.beforeAll(async () => {
+  if (hosted) return;
   const warm = await fetch('http://127.0.0.1:11434/api/generate', {
     method: 'POST', headers: { 'content-type': 'application/json' },
     body: JSON.stringify({ model: 'gemma2:9b', stream: false }),
@@ -15,7 +16,7 @@ test.beforeAll(async () => {
   expect(await warm.json()).toMatchObject({ done: true });
 });
 
-test('the installed guard checks both fictional purchases through the production Next API and local gemma2:9b', async ({ installed, demo }) => {
+test('the installed guard checks both fictional purchases through the live provider', async ({ installed, demo }) => {
   const anchor = installed.pages()[0]!;
   await anchor.goto(`${demo}/ledger`);
   await grantSite(anchor);
@@ -23,10 +24,8 @@ test('the installed guard checks both fictional purchases through the production
   const page = await start(judge, 'Reset & start C');
   await confirmDeposit(page);
   const popup = await openPopup(page);
-  await withLocalModel(popup, async endpoint => {
-    await popup.getByRole('button', { name: 'Settings' }).click();
-    await popup.getByRole('button', { name: 'Allow AI checks' }).click();
-    await expect(popup.getByRole('button', { name: 'Turn off AI checks' })).toBeVisible();
+  await withLiveModel(popup, async endpoint => {
+    await allowChecks(popup);
     await popup.close();
     let calls = 0;
     installed.on('request', req => { if (req.url() === endpoint && req.method() === 'POST') ++calls; });
@@ -40,7 +39,7 @@ test('the installed guard checks both fictional purchases through the production
       const start = performance.now();
       const [response] = await Promise.all([
         installed.waitForEvent('response', {
-          predicate: r => r.url() === endpoint && r.request().method() === 'POST', timeout: 4500,
+          predicate: r => r.url() === endpoint && r.request().method() === 'POST', timeout: hosted ? 8_000 : 4500,
         }),
         page.getByRole('link', { name: `Review ${invoice} payment` }).click(),
       ]);
@@ -51,7 +50,7 @@ test('the installed guard checks both fictional purchases through the production
       expect(check).toBe(expected);
       expect(usage.inputTokens).toBeGreaterThan(0);
       expect(usage.outputTokens).toBeGreaterThan(0);
-      expect(usage.estimatedMicroUsd).toBe(0);
+      expect(usage.estimatedMicroUsd).toBe(hosted ? Math.ceil((usage.inputTokens + 5 * usage.outputTokens) / 10) : 0);
       const elapsedMs = Math.round(performance.now() - start);
       const record = invoice === 'handover' ? 'instalment' : 'order';
       await expect.poll(() => documents).toEqual([`${demo}/references/${record}`]);
@@ -71,12 +70,13 @@ test('the installed guard checks both fictional purchases through the production
       await expect(metrics).toContainText(invoice === 'handover' ? 'Final instalment × 1' : 'Appliance order × 1');
       await expect(metrics).toContainText(`Model calls${calls}`);
       await expect(metrics).toContainText(/HTTP time[1-9]\d* ms/);
-      await expect(metrics).toContainText('Est. costUS$0');
+      await expect(metrics).toContainText(hosted ? /Est\. costUS\$0\.\d{6}/ : 'Est. costUS$0');
       const row = judge.getByRole('row').filter({ hasText: 'Reset & start C' });
       await expect(row).toContainText(invoice === 'handover' ? 'Different company × 1' : 'Separate order × 1');
       await expect(row).toContainText(invoice === 'handover' ? 'S$50,000' : 'S$31,600');
       await page.bringToFront();
-      console.info('Live local synthetic payment', { check, ...usage, elapsedMs, requestCount, debitCount, balance });
+      console.info(hosted ? 'Hosted synthetic payment' : 'Live local synthetic payment',
+        { check, ...usage, elapsedMs, requestCount, debitCount, balance });
     }
     expect(calls).toBe(2);
   });

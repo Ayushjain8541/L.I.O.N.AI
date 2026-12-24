@@ -6,6 +6,8 @@ See [service configuration and live checks](../../../packages/investigation/CONT
 
 `AiSettings.tsx` in the extension popup alone changes `setAiConsent`. `hasAiConsent()` reads the Dexie preference in the extension origin. It starts off and is bound to the configured service origin. No endpoint, invalid origin, unavailable preference or different endpoint keeps AI off. Never take consent from a page, content script message or model. No provider key, saved text or case history belongs here.
 
+For an HTTPS [hosted demo](../../../packages/investigation/CONTEXT.md#hosted-demo), consent instead uses a verified demo pass in `chrome.storage.session`, restricted to trusted extension contexts. **Settings → AI demo pass → Allow AI checks** validates it via `HEAD` without sending any facts. Only `POST` uses the limited quota. Turning checks off, reloading the extension or quitting Chrome clears this access. Never embed a pass in the build or enable content-script access to session storage.
+
 ## Investigation interface
 
 Import `chooseCheck` from `investigation/client.ts` in an extension page or worker. Use it **once** per unresolved investigation after local screening. Pass a caller `AbortSignal` when the current action can change. The API allows one model call and one read or clarification. `null` means continue locally with the remaining uncertainty. Keep payment holds, deadline handling, sender validation and evidence checks in the caller. Invalidate on changed context and never replay a held or cancelled transaction.

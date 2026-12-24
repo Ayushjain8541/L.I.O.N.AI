@@ -2,6 +2,7 @@ import * as z from 'zod/mini';
 
 export const maxOutputTokens = 48;
 export const deadlineMs = 12_000;
+export const hostedPaymentDeadlineMs = 5_000;
 export const factsSchema = z.union([
   z.strictObject({ kind: z.literal('benefit'), scheme: z.literal('cdc'), detail: z.literal('mobile') }),
   z.strictObject({ kind: z.literal('benefit'), scheme: z.literal('gst'), detail: z.literal('bank') }),
@@ -34,7 +35,7 @@ const resultSchema = z.strictObject({
   usage: z.strictObject({
     inputTokens: z.int().check(z.minimum(1), z.maximum(512)),
     outputTokens: z.int().check(z.minimum(1), z.maximum(maxOutputTokens)),
-    estimatedMicroUsd: z.int().check(z.minimum(0), z.maximum(71)),
+    estimatedMicroUsd: z.int().check(z.minimum(0), z.maximum(76)),
   }),
 });
 

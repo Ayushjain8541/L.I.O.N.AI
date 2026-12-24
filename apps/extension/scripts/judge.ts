@@ -10,6 +10,12 @@ import { startDemo } from '../../../packages/circle/demo/server.ts';
 const check = process.argv.includes('--check');
 const pair = process.env.CIRCLE_DEMO === '1';
 const live = process.env.LION_LIVE_OLLAMA === '1';
+const hostedIndex = process.argv.indexOf('--hosted');
+const hosted = hostedIndex === -1 ? undefined : process.argv[hostedIndex + 1];
+if (hostedIndex !== -1 && (!hosted?.startsWith('https://') || !URL.canParse(hosted) ||
+    new URL(hosted).origin !== hosted || pair || live)) {
+  throw new Error('Use --hosted https://your-trusted-origin alone, without a trailing slash, Circle or Ollama.');
+}
 const rehearsal = process.argv.includes('--rehearse') ? await import('./rehearse.ts') : undefined;
 if (rehearsal && (check || !pair || !live)) {
   throw new Error('--rehearse requires CIRCLE_DEMO=1 and LION_LIVE_OLLAMA=1, without --check.');
@@ -41,8 +47,9 @@ try {
   }
   execFileSync('pnpm', ['build'], {
     env: {
-      ...env, WXT_COMPANION_URL: pair || live ? origin : '', WXT_CIRCLE_DEMO_URL: demoUrl,
-      WXT_AI_ORIGIN: live ? origin : '', WXT_JUDGE_LIVE_OLLAMA: live ? '1' : '',
+      ...env, WXT_COMPANION_URL: hosted ?? (pair || live ? origin : ''), WXT_CIRCLE_DEMO_URL: demoUrl,
+      WXT_TRUTHGUARD_ORIGIN: hosted ?? '',
+      WXT_AI_ORIGIN: hosted ?? (live ? origin : ''), WXT_JUDGE_LIVE_OLLAMA: live ? '1' : '',
     },
     stdio: 'inherit',
   });
@@ -86,6 +93,10 @@ try {
   const judge = chrome.pages()[0]!;
   await judge.goto(new URL(`/judge.html?port=${address.port}`, extension).href);
   await judge.getByRole('button', { name: 'Allow simulator access' }).waitFor({ timeout: 5000 });
+  if (hosted) {
+    await judge.getByText(/AI off.*GPT-6 Luna/).waitFor({ timeout: 5000 });
+    console.log(`Hosted AI at ${hosted}. Enter your private demo pass in extension Settings to opt in.`);
+  }
   console.log(`Judge view ready. Independent simulated bank: ${bankOrigin}/ledger`);
   if (pair) {
     console.log(`Simulated Trusted Circle, push and email. Contact: ${origin}/circle`);

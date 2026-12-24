@@ -52,7 +52,8 @@ a.primary { border-radius: 12px; text-align: center; padding: 8px 14px; }
 summary { cursor: pointer; min-height: 48px; padding-top: 10px; font-weight: 600; }
 details { margin-top: 10px; }
 .choices { margin: 18px 0; display: flex; flex-wrap: wrap; gap: 12px; }
-textarea {
+input[type=password] { margin-bottom: 16px; }
+input[type=password], textarea {
   display: block; margin-top: 8px; border: 2px solid currentColor; border-radius: 10px;
   width: 100%; resize: vertical; padding: 10px; font: inherit; color: inherit;
 }

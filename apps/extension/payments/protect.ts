@@ -7,6 +7,7 @@ import type { PaymentDecision } from './worker';
 import type { Purchase } from './documents';
 
 const checkLimitMs = 2_500;
+const reviewWaitMs = 1_800;
 
 // Keep the review readable, but destroy the native submission and its opaque
 // attempt token. This is final even if the senior later revokes site access.
@@ -220,7 +221,18 @@ export function protectPayment(onCancelled?: (incident: CancelledPayment) => Pro
     abandon = cancel;
     async function assess() {
       const pending = bill?.activity === 'kitchen' ? pendingReview : undefined;
-      const advice = await pending;
+      // Reserve time for independent reads even if the network or worker
+      // stalls. A late review must never release an already held Pay.
+      const advice = pending && await new Promise<PaymentDecision | undefined>(resolve => {
+        const limit = window.setTimeout(() => {
+          if (pendingReview === pending) invalidate();
+          resolve(undefined);
+        }, reviewWaitMs);
+        void pending.then(result => {
+          clearTimeout(limit);
+          resolve(result);
+        });
+      });
       if (abandon !== cancel || performance.now() >= deadline) return;
       const result: PaymentDecision | undefined = await chrome.runtime.sendMessage({
         type: 'lion:payment', bill, review, tentative: advice?.outcome === 'quiet' ? advice.tentative : tentative,

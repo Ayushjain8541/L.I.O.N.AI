@@ -1,10 +1,11 @@
+import { hostedPaymentDeadlineMs } from '@lion/investigation';
 import { isCompanyUen, isSimulator } from '../commitments/deposit';
 import { getCommitment, mayObserve, memoryControl } from '../commitments/memory';
 import { getLanguage, type Language } from '../language';
 import { cancelledAlert } from './alert';
 import { companionOrigin, currentPairing } from '../circle';
 import { recordCancellation } from './history';
-import { chooseCheck, hasAiConsent, recordPaymentCheck } from '../investigation/client';
+import { chooseCheck, hasAiConsent, hostedAi, recordPaymentCheck } from '../investigation/client';
 import { validBill, validPayment, validReference, type Bill, type KitchenPayment, type Reference } from './bill';
 import { readInvoice, type Purchase } from './documents';
 import type { Answer, Guidance } from '../clarification/question';
@@ -234,7 +235,8 @@ export function registerPayments() {
       const stage = message.type === 'lion:payment' ? 'submit' : message.type === 'lion:answer' ? 'answer' : 'review';
       const controller = stage === 'review' && message.investigate && document ? new AbortController() : undefined;
       if (controller && document) pending.set(document, controller);
-      const signal = controller && AbortSignal.any([controller.signal, AbortSignal.timeout(1_900)]);
+      const reviewMs = hostedAi ? hostedPaymentDeadlineMs + 1_500 : 1_900;
+      const signal = controller && AbortSignal.any([controller.signal, AbortSignal.timeout(reviewMs)]);
       void writes.then(() => assessInstalment(tab, url.origin, message.bill, stage, message.review, signal, message.answer, message.tentative))
         .then(async result => {
           if (document && stage === 'submit' && result?.outcome === 'cancel') {
