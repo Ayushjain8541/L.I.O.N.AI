@@ -113,10 +113,11 @@ test("a keyboard user can cancel a slow check and start again at 200% text size"
   const input = page.getByRole("textbox");
   await expect(input).toBeEditable();
   await input.focus();
+  // Let Chrome enable file chooser interception before the raw Enter keypress.
+  const picker = page.waitForEvent("filechooser");
   await page.keyboard.press("Tab");
   const button = page.getByRole("button", { name: "Check a screenshot" });
   await expect(button).toBeFocused();
-  const picker = page.waitForEvent("filechooser");
   await page.keyboard.press("Enter");
   await (await picker).setFiles(file);
   const delayed = await pending.promise;
