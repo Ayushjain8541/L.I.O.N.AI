@@ -1,0 +1,118 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 660 528">
+  <defs>
+    <pattern id="tiles" width="72" height="72" patternUnits="userSpaceOnUse">
+      <path fill="#f3e8d1" stroke="#d3c7b4" d="M0 0h72v72H0z"/>
+      <path stroke="#d3c7b4" d="M0 36h72M36 0v36"/>
+    </pattern>
+    <pattern id="flats" width="41" height="25" patternUnits="userSpaceOnUse">
+      <path fill="#ffedce" d="M0 0h41v25H0z"/>
+      <path fill="#72959a" d="M2 3h12v11H2zm16 0h19v11H18z"/>
+      <path stroke="#ebaf8c" stroke-width="4" d="M0 19h41"/>
+      <path stroke="#ffedce" d="M26 0v17"/>
+    </pattern>
+    <pattern id="grain" width="27" height="157" patternUnits="userSpaceOnUse">
+      <path stroke="#925127" stroke-linecap="round" fill="none" opacity=".28" d="M6 -6v30q-7 74 2 129M18 2q0 91-1 98t1 63M12 50v53m12 19v35"/>
+    </pattern>
+    <linearGradient id="sky" x2="0" y2="1">
+      <stop stop-color="#83bebc"/>
+      <stop offset="1" stop-color="#e2eecf"/>
+    </linearGradient>
+    <linearGradient id="wood" x2=".9" y2=".3">
+      <stop stop-color="#b97444"/>
+      <stop offset="1" stop-color="#e1a66d"/>
+    </linearGradient>
+    <g id="leaf">
+      <path fill="#3a6441" d="M0 0Q-38-41 3-75Q30-49 0 0"/>
+      <path fill="none" stroke="#acc274" stroke-width="1.4" d="M0 4q-5-28 2-65"/>
+    </g>
+    <g id="handle">
+      <rect x="-18" y="2" width="36" height="6" rx="3" fill="#824b2c"/>
+      <rect x="-18" width="36" height="5" rx="2" fill="#3c3729"/>
+      <path stroke="#efd6a2" d="M-15 1h30"/>
+    </g>
+  </defs>
+  <!-- Tiled wall, a pair of old casements and the blocks across the estate. -->
+  <path fill="url(#tiles)" d="M0 0h660v528H0z"/>
+  <path fill="url(#sky)" d="M288 0h337v258H288z"/>
+  <circle cx="550" cy="56" r="32" fill="#fff0b9"/>
+  <path fill="#f5f3d6" d="M291 60q20-30 33-25q12-28 31-5q30-4 44 30zm148 43q25-23 42-14q17-21 40-3q18 0 20 17z"/>
+  <path fill="#789998" d="M285 95h95v133h-95zm172 37h57v111h-57zm44 13h71v92h-71z"/>
+  <path fill="#e7cfab" d="M366 100l26-20v160h-26zm20-38h65v170h-65z"/>
+  <path fill="url(#flats)" d="M302 108h70v130h-70zm90-29h70v159h-70zm144 49h84v115h-84z"/>
+  <path fill="#d18d6e" d="M387 71h81v8h-81zm155 49h74v8h-74z"/>
+  <path fill="#6d986a" d="M288 249v-65q16-21 29-12q14-17 30-3q23-3 24 28q27-57 64-22q19-20 36 18q47-47 80 4q3-36 30-34q19-28 44-1v87z"/>
+  <path fill="#365f52" d="M288 246v-20q14-30 25-15q32-25 53 10q38-27 64 0q41-22 61 3q27-48 49-28q32-7 32 19q34-29 53-14v45z"/>
+  <path d="M288 0v248h337V0M285 155h345M460 0v244" fill="none" stroke="#4d5349" stroke-width="13"/>
+  <path d="M299 0v237h315V0M295 164h319M449 0v237" fill="none" stroke="#ede0bb" stroke-width="4"/>
+  <path fill="#fff7d9" opacity=".22" d="M341 0h52l-94 156V75zM501 0h97L444 239h-98z"/>
+  <path fill="#aa9576" d="M269 256h375v14H269z"/>
+  <path fill="#fff6db" d="M269 250h375v11H269z"/>
+  <!-- Oiled timber cupboards, cutting boards and a kettle. -->
+  <path fill="#7e6b53" opacity=".21" d="M0 0h247v159l-72 48H0z"/>
+  <path fill="#567568" d="M0 0h247v152H0z"/>
+  <path d="M15-6v144h93V-6m32 0v144h92V-6" fill="none" stroke="#719081" stroke-width="4"/>
+  <path d="M124 0v152M0 152h247" fill="none" stroke="#314d46" stroke-width="4"/>
+  <circle cx="103" cy="120" r="5" fill="#edd49d"/>
+  <circle cx="145" cy="120" r="5" fill="#edd49d"/>
+  <path fill="#ffce85" opacity=".42" d="M0 160h217l-44 32H0z"/>
+  <path fill="#c68950" d="M174 307v-70q0-20 23-23v-27q7-9 15 0v27q22 3 22 23v70z"/>
+  <circle cx="205" cy="193" r="3" fill="#865936"/>
+  <rect x="211" y="229" width="55" height="78" rx="12" fill="#dfaa6a" stroke="#95613d" stroke-width="3"/>
+  <path fill="#9e6647" d="M279 269h36l-3 42h-30z"/>
+  <path stroke="#67432e" stroke-width="4" d="M303 275l7-34m-15 35-9-37m15 40-3-33"/>
+  <ellipse cx="286" cy="239" rx="6" ry="10" fill="#734731"/>
+  <path fill="#adbb84" d="M0 0h58v90q6 53-48 57H0z" opacity=".1"/>
+  <path fill="#fff1c8" d="M0 302h660v31H0z"/>
+  <path fill="#a89e88" d="M0 325h660v7H0z"/>
+  <path fill="#393a31" d="M0 311h172l11 6H0z"/>
+  <path d="M43 266q21-72 63 0" stroke="#393d34" stroke-width="8" fill="none"/>
+  <path fill="#a33b20" d="M39 308q-27-54 33-61q48-2 51 32l25-18h10l-35 47z"/>
+  <path fill="#d4562f" d="M61 308q-26-55 19-60q33 5 37 32l29-12l-25 40z"/>
+  <path stroke="#653724" stroke-width="6" d="M52 249h50"/>
+  <rect x="69" y="237" width="16" height="13" rx="5" fill="#3d392a"/>
+  <path fill="#f5985a" d="M92 263q12 6 12 23h-6q-1-15-6-23"/>
+  <!-- Mixer and plants on the sunny side. -->
+  <path fill="#807560" d="M380 307h161l16 10H367z"/>
+  <path d="M484 302v-90a22 22 0 0 0-44 0v13" stroke="#353e36" stroke-width="10" fill="none"/>
+  <path stroke="#fff0c5" stroke-width="2" d="M486 276v-68q-3-15-17-18" fill="none"/>
+  <path fill="#3d443c" d="M475 273h17v31h-17zm-15-3h5v13h17v4h-22z"/>
+  <g transform="translate(600 257)">
+    <use href="#leaf" transform="rotate(-68) scale(.88)"/>
+    <use href="#leaf" transform="rotate(38) scale(1.1)"/>
+    <use href="#leaf" transform="rotate(-23) scale(1.22)"/>
+    <use href="#leaf" transform="rotate(11) scale(.83)"/>
+    <use href="#leaf" transform="rotate(79)"/>
+    <path fill="#b75c38" d="M-31-4h62l-8 50h-45z"/>
+    <path fill="#db8450" d="M-21-2H31l-8 48H-6z"/>
+    <path fill="#e99461" d="M-34-8h68V2h-68z"/>
+  </g>
+  <!-- Lower cabinets in the late afternoon light. -->
+  <path fill="url(#wood)" d="M0 333h660v195H0z"/>
+  <path fill="url(#grain)" d="M0 333h660v195H0z"/>
+  <path fill="#713720" opacity=".45" d="M0 333h660v12H0z"/>
+  <path stroke="#965734" stroke-width="3" d="M178 333v195M348 333v195M506 333v195M0 397h348M0 460h348"/>
+  <path fill="#ffecaf" d="M457 345h110L378 528H268zm127 0h76v82L556 528H395z" opacity=".33"/>
+  <g>
+    <use href="#handle" x="88" y="363"/><use href="#handle" x="88" y="425"/><use href="#handle" x="88" y="491"/>
+    <use href="#handle" x="264" y="363"/><use href="#handle" x="264" y="425"/><use href="#handle" x="264" y="491"/>
+    <use href="#handle" x="432" y="363"/><use href="#handle" x="584" y="363"/>
+  </g>
+  <path fill="#fff3d2" d="M223 364h60l7 118h-74z"/>
+  <path d="M234 366l-4 116m12-116-1 116m26-116 5 116" stroke="#ba5937" stroke-width="3"/>
+  <path d="M217 469h72" stroke="#ba5937" stroke-width="4"/>
+  <!-- Pendulum and tabletop frame the foreground. -->
+  <path stroke="#373329" stroke-width="4" d="M269 0v86"/>
+  <path fill="#d67842" d="M256 72h26v22h-26z"/>
+  <path fill="#c1592b" d="M177 136q19-52 92-52t92 52z"/>
+  <path fill="#ed9356" d="M251 92q44-9 82 35h-30q-22-34-52-35"/>
+  <ellipse cx="269" cy="137" rx="92" ry="7" fill="#ffce8b"/>
+  <path fill="#fff1c5" d="M253 136h32a16 15 0 1 1-32 0"/>
+  <path fill="#fce5b8" d="M383 528q76-51 277-47v47z"/>
+  <ellipse fill="#d2a374" cx="537" cy="503" rx="83" ry="9"/>
+  <circle cx="486" cy="463" r="22" fill="#ec8c29"/>
+  <circle cx="518" cy="452" r="25" fill="#de6326"/>
+  <circle cx="553" cy="462" r="23" fill="#f4a42d"/>
+  <path fill="#305e48" d="M517 431q-23 1-39-22q30-1 39 22m5 3q9-31 34-21q-8 21-34 21"/>
+  <path fill="#426869" d="M446 462h150q-9 41-74 41t-76-41"/>
+  <path stroke="#91bcb0" stroke-width="5" d="M452 473h137"/>
+</svg>
