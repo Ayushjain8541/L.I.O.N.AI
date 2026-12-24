@@ -192,3 +192,38 @@ test('hostile instructions and changing terms cannot buy a second call, change t
   await expect.poll(() => dialogs(page)).toEqual(['Payment stopped. No money was sent.']);
   expect(await ledger(demo)).toMatchObject(untouched);
 });
+
+test('a correction retires a competing review, ignores late advice and requires a fresh Pay', async ({ installed, demo }) => {
+  const page = installed.pages()[0]!;
+  await setup(page, demo);
+  const finish = Promise.withResolvers<void>();
+  let requests = 0;
+  await installed.route(endpoint, async route => {
+    ++requests;
+    await finish.promise;
+    await route.fulfill({ headers, json: { check: 'clarify', usage } }).catch(() => {});
+  });
+  await page.goto(`${demo}/invoice?folder=kitchen`);
+  const review = page.getByRole('link', { name: 'Review handover payment' });
+  await review.click();
+  await expect.poll(() => requests).toBe(1);
+  const settings = await openMemory(page);
+  await settings.getByRole('button', { name: 'Correct company' }).click();
+  await settings.getByRole('textbox', { name: 'Company UEN' }).fill('202698421K');
+  await settings.getByRole('checkbox', { name: /original contract/ }).check();
+  await settings.getByRole('button', { name: 'Save correction' }).click();
+  await expect(settings.getByText('UEN 202698421K')).toBeVisible();
+  await settings.close();
+  finish.resolve();
+  await expect(page.getByRole('status')).toContainText(/new payment/);
+  await page.reload();
+  await expect(page.getByRole('status')).toContainText(/new payment/);
+  expect(await dialogs(page)).toEqual([]);
+  expect(await ledger(demo)).toMatchObject(untouched);
+  await page.goBack();
+  await review.click();
+  await page.getByRole('button', { name: 'Pay S$18,400' }).click();
+  await expect(page.getByRole('heading', { name: 'Payment complete' })).toBeVisible();
+  expect(requests).toBe(1);
+  expect(await ledger(demo)).toMatchObject({ attempts: [untouched, untouched, { requestCount: 1, debitCount: 1 }] });
+});

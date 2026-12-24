@@ -14,6 +14,17 @@ function discard(form: HTMLFormElement) {
   form.replaceWith(...form.childNodes);
 }
 
+function closeReview(form: HTMLFormElement, language: Language) {
+  const note = document.createElement('p');
+  note.lang = language;
+  note.role = 'status';
+  note.textContent = language === 'zh-Hans'
+    ? 'L.I.O.N.：此付款页面已关闭。核实收款公司后，请在银行重新发起付款。'
+    : 'L.I.O.N.: This review is closed. After checking the company, start a new payment with your bank.';
+  form.querySelector('h1')?.after(note);
+  discard(form);
+}
+
 function observeInvoice() {
   function capture() {
     const section = document.querySelector('main section');
@@ -47,6 +58,7 @@ export function protectPayment(onCancelled?: (incident: CancelledPayment) => voi
   if (location.pathname === '/invoice') return observeInvoice();
   if (location.pathname !== '/review') return;
 
+  const review = { entry: window.navigation.currentEntry?.key, openedAt: performance.timeOrigin };
   let language: Language = 'en';
   void chrome.runtime.sendMessage({ type: 'lion:language' }).then(saved => {
     if (saved === 'zh-Hans') language = saved;
@@ -94,13 +106,27 @@ export function protectPayment(onCancelled?: (incident: CancelledPayment) => voi
     // rows. All later comparisons and every submit are local.
     const investigate = bill.activity === 'kitchen' && !investigated;
     if (investigate) investigated = true;
-    const pending = chrome.runtime.sendMessage({ type: 'lion:review', bill, investigate }).catch(() => undefined);
+    const pending = chrome.runtime.sendMessage({ type: 'lion:review', bill, review, investigate }).catch(() => undefined);
     pendingReview = pending;
     void pending.then(result => {
       if (pendingReview !== pending) return;
       pendingReview = undefined;
-      if (!attempted && observed === signature) advise(result, bill.amountSgd);
+      if (attempted || observed !== signature || !form?.isConnected) return;
+      if (result?.outcome === 'closed') {
+        attempted = form;
+        closeReview(form, result.language);
+      } else advise(result, bill.amountSgd);
     });
+  }
+  function refresh() {
+    observed = undefined;
+    check();
+  }
+  function changed(message: { type: string }) {
+    if (message.type === 'lion:memory-changed') refresh();
+  }
+  function restored(event: PageTransitionEvent) {
+    if (event.persisted) refresh();
   }
   // requestSubmit() alone can also produce isTrusted submit events. Bind the
   // hold to native activation of Pay (including Enter or Space), for one turn.
@@ -158,8 +184,8 @@ export function protectPayment(onCancelled?: (incident: CancelledPayment) => voi
       const pending = bill?.activity === 'kitchen' ? pendingReview : undefined;
       const advice = await pending;
       if (abandon !== cancel || performance.now() >= deadline) return;
-      const result: PaymentDecision | undefined = await chrome.runtime.sendMessage({ type: 'lion:payment', bill });
-      if (!pending || result?.outcome === 'cancel') return result;
+      const result: PaymentDecision | undefined = await chrome.runtime.sendMessage({ type: 'lion:payment', bill, review });
+      if (!pending || result?.outcome === 'cancel' || result?.outcome === 'closed') return result;
       if (advice?.outcome === 'clarify') return advice;
       if (advice?.outcome === 'quiet' && result?.outcome === 'quiet') return result;
       // A failed check cannot release a held click, even when local evidence
@@ -170,7 +196,10 @@ export function protectPayment(onCancelled?: (incident: CancelledPayment) => voi
       if (abandon !== cancel) return;
       if (performance.now() >= deadline || !form.isConnected || changes.takeRecords().length ||
           JSON.stringify(bill) !== JSON.stringify(readPayment(form, submitter))) return incomplete();
-      if (result?.outcome === 'cancel') {
+      if (result?.outcome === 'closed') {
+        finish();
+        closeReview(form, result.language);
+      } else if (result?.outcome === 'cancel') {
         cancel();
         close = showStop(bill, result);
         // A single final fact, with no form, resumption handle or evidence.
@@ -209,6 +238,8 @@ export function protectPayment(onCancelled?: (incident: CancelledPayment) => voi
     close = showUnknown(language);
   }
   const leave = () => { invalidate(); abandon?.(); };
+  chrome.runtime.onMessage.addListener(changed);
+  window.addEventListener('pageshow', restored);
   window.addEventListener('click', activate, true);
   window.addEventListener('pagehide', leave);
   window.addEventListener('submit', submit, true);
@@ -218,6 +249,8 @@ export function protectPayment(onCancelled?: (incident: CancelledPayment) => voi
   function stop() {
     observed = undefined;
     leave();
+    chrome.runtime.onMessage.removeListener(changed);
+    window.removeEventListener('pageshow', restored);
     window.removeEventListener('click', activate, true);
     window.removeEventListener('pagehide', leave);
     window.removeEventListener('formdata', constructed, true);

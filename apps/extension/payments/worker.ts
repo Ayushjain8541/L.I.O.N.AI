@@ -5,6 +5,7 @@ import { chooseCheck, hasAiConsent } from '../investigation/client';
 import { validBill, validReference, type Bill, type KitchenPayment, type Reference } from './bill';
 
 const prefix = 'lion:invoice:';
+const closedPrefix = 'lion:closed-review:';
 const maxAge = 15 * 60_000;
 
 function invoiceKey(tab: number, url: URL) {
@@ -51,63 +52,68 @@ async function observe(key: string, origin: string, bill?: Bill, order?: Referen
 export type PaymentDecision =
   | { outcome: 'quiet' | 'unlinked' }
   | { outcome: 'clarify'; language: Language }
+  | { outcome: 'closed'; language: Language }
   | { outcome: 'cancel'; expected: string; corrected: boolean; language: Language };
 
-async function assessKitchen(
-  tab: number, origin: string, payment: KitchenPayment, stage: 'review' | 'submit',
-  signal?: AbortSignal,
-): Promise<PaymentDecision | undefined> {
-  if (!validReference(payment) || !await mayObserve(origin)) return;
-  // A hypothesis only. A matching final invoice digest is still required.
-  const bill: Bill = { ...payment, activity: 'kitchen-renovation', milestone: 'final-instalment' };
-  const { enabled, version } = await memoryControl();
-  if (!enabled) return { outcome: 'quiet' };
-  const key = invoiceKey(tab, new URL(origin));
-  const evidence = (await chrome.storage.session.get(key))[key] as { kitchen?: string; order?: string; at: number } | undefined;
-  if (!evidence?.kitchen || !evidence.order || evidence.at > Date.now() || Date.now() - evidence.at > maxAge ||
-      evidence.kitchen !== await kitchen(origin, version, payment)) return assessInstalment(tab, origin, bill, stage);
-  // Order numbers are distinct from the final invoice. Independently check
-  // the seller too. Neither the due label nor a model choice can link it.
-  const matchesOrder = async () => evidence.order === await appliance(origin, version, payment);
-  if (stage === 'submit' || !signal || !await hasAiConsent()) {
-    if (await matchesOrder()) return { outcome: 'quiet' };
-    return assessInstalment(tab, origin, bill, stage);
-  }
-  const job = await getCommitment(origin, payment.projectRef);
-  if (job?.confidence !== 'user-confirmed' || job.amountSgd !== payment.amountSgd ||
-      job.businessUen === payment.businessUen) return { outcome: 'quiet' };
-  const choice = await chooseCheck({
-    kind: 'competing-payments', invoice: payment.due, available: 'both',
-  }, signal);
-  if (!choice) return;
-  if (choice.check === 'clarify') return { outcome: 'clarify', language: await getLanguage() };
-  if (choice.check === 'compare-instalment') {
-    return await choice.read(() => assessInstalment(tab, origin, bill, 'review')) ?? undefined;
-  }
-  if (choice.check === 'compare-order' && await choice.read(matchesOrder)) return { outcome: 'quiet' };
-  return { outcome: 'unlinked' };
-}
+type Evidence = { digest: string; at: number; kitchen?: string; order?: string };
 
 // Re-read the local facts on every submission. Merely reviewing the bill
 // can surface uncertainty, but can never produce a cancellation decision.
 export async function assessInstalment(
-  tab: number, origin: string, bill: Bill, stage: 'review' | 'submit',
+  tab: number, origin: string, payment: Bill | KitchenPayment, stage: 'review' | 'submit',
+  review: { entry?: string; openedAt: number }, signal?: AbortSignal,
 ): Promise<PaymentDecision | undefined> {
-  if (!bill || !validBill(bill) || !await mayObserve(origin)) return;
+  if (!payment) return;
+  // The instalment is only a hypothesis for a generic kitchen payment.
+  // Require its exact, scoped invoice before applying the payee rule.
+  const bill: Bill = payment.activity === 'kitchen'
+    ? { ...payment, activity: 'kitchen-renovation', milestone: 'final-instalment' } : payment;
+  if (!bill || !validBill(bill) || !review?.entry || !Number.isFinite(review.openedAt) || !await mayObserve(origin)) return;
+  // Chrome keeps the same history entry key across Back and Reload. This
+  // guard can only close a review; it never supplies evidence about a bill.
+  const closed = `${closedPrefix}${tab}:${review.entry}`;
+  const key = invoiceKey(tab, new URL(origin));
+  const session = await chrome.storage.session.get([closed, key]);
+  if (session[closed]) return { outcome: 'closed', language: await getLanguage() };
   const { enabled, version } = await memoryControl();
   if (!enabled) return { outcome: 'quiet' };
-  const key = invoiceKey(tab, new URL(origin));
-  const evidence = (await chrome.storage.session.get(key))[key] as { digest: string; at: number } | undefined;
-  const linked = evidence && evidence.at <= Date.now() && Date.now() - evidence.at <= maxAge &&
-    evidence.digest === await fingerprint(origin, version, bill);
-  if (stage === 'review' && linked) return { outcome: 'quiet' };
   const language = await getLanguage();
   if (!await mayObserve(origin)) return;
   const job = await getCommitment(origin, bill.projectRef);
   if (job?.confidence !== 'user-confirmed' || job.activity !== bill.activity ||
       job.milestone !== bill.milestone || job.amountSgd !== bill.amountSgd ||
-      !isCompanyUen(job.businessUen) || job.businessUen === bill.businessUen) return { outcome: 'quiet' };
-  if (!linked) return { outcome: 'unlinked' };
+      !isCompanyUen(job.businessUen)) return { outcome: 'quiet' };
+  // A correction applies only to a new payment. This includes the case
+  // where a submission from the previous review was waiting for the worker.
+  if (job.provenance === 'user-correction' && review.openedAt <= job.confirmedAt) {
+    await chrome.storage.session.set({ [closed]: true });
+    return { outcome: 'closed', language };
+  }
+  if (job.businessUen === bill.businessUen) return { outcome: 'quiet' };
+  const evidence = session[key] as Evidence | undefined;
+  if (!evidence || evidence.at > Date.now() || Date.now() - evidence.at > maxAge) return { outcome: 'unlinked' };
+  const instalment = async () => evidence.digest === await fingerprint(origin, version, bill);
+  if (payment.activity === 'kitchen' && evidence.order && evidence.kitchen === await kitchen(origin, version, payment)) {
+    const order = async () => evidence.order === await appliance(origin, version, payment);
+    if (stage === 'review' && signal && await hasAiConsent()) {
+      const choice = await chooseCheck({
+        kind: 'competing-payments', invoice: payment.due, available: 'both',
+      }, signal);
+      if (!choice || signal.aborted || !await mayObserve(origin) ||
+          (await getCommitment(origin, bill.projectRef))?.revision !== job.revision ||
+          (await memoryControl()).version !== version || Date.now() - evidence.at > maxAge) return;
+      if (choice.check === 'clarify') return { outcome: 'clarify', language };
+      const matched = await choice.read(name => name === 'compare-order' ? order() : instalment());
+      if (matched == null || signal.aborted) return;
+      return { outcome: matched ? 'quiet' : 'unlinked' };
+    }
+    // An order has a distinct invoice, and must match its own seller.
+    // No suggested tool or previous result enters submission policy.
+    if (await order()) return { outcome: 'quiet' };
+  }
+  if (!await instalment()) return { outcome: 'unlinked' };
+  if (stage === 'review') return { outcome: 'quiet' };
+  await chrome.storage.session.set({ [closed]: true });
   return { outcome: 'cancel', expected: job.businessUen, corrected: job.provenance === 'user-correction', language };
 }
 
@@ -122,14 +128,15 @@ export function registerPayments() {
   function clear(matches: (key: string) => boolean) {
     queue(async () => {
       const keys = await chrome.storage.session.getKeys();
-      const removed = keys.filter(key => key.startsWith(prefix) && matches(key));
+      const removed = keys.filter(matches);
       if (removed.length) await chrome.storage.session.remove(removed);
     });
   }
-  chrome.tabs.onRemoved.addListener(tab => clear(key => key.startsWith(`${prefix}${tab}:`)));
+  chrome.tabs.onRemoved.addListener(tab => clear(key =>
+    key.startsWith(`${prefix}${tab}:`) || key.startsWith(`${closedPrefix}${tab}:`)));
   chrome.permissions.onRemoved.addListener(change => {
     const { origins } = change;
-    if (origins?.length) clear(key => origins.some(pattern => key.endsWith(`:${pattern}`)));
+    if (origins?.length) clear(key => key.startsWith(prefix) && origins.some(pattern => key.endsWith(`:${pattern}`)));
   });
   chrome.runtime.onMessage.addListener((message, sender, respond) => {
     if (!['lion:invoice', 'lion:payment', 'lion:review', 'lion:abort-review'].includes(message?.type)) return;
@@ -150,10 +157,8 @@ export function registerPayments() {
       const controller = stage === 'review' && message.investigate && document ? new AbortController() : undefined;
       if (controller && document) pending.set(document, controller);
       const signal = controller && AbortSignal.any([controller.signal, AbortSignal.timeout(1_900)]);
-      void writes.then(() => message.bill?.activity === 'kitchen'
-        ? assessKitchen(tab, url.origin, message.bill, stage, signal)
-        : assessInstalment(tab, url.origin, message.bill, stage)
-      ).then(respond, () => respond()).finally(() => {
+      void writes.then(() => assessInstalment(tab, url.origin, message.bill, stage, message.review, signal))
+        .then(respond, () => respond()).finally(() => {
         if (document && pending.get(document) === controller) pending.delete(document);
       });
     } else return;
