@@ -3,6 +3,7 @@ import { clearMemory, correctCompany, forgetCommitment, readMemory, setMemoryEna
 import { isCompanyUen } from './deposit';
 import { DeliverySettings } from '../routines/DeliverySettings';
 import { resetOpenRoutines } from '../routines/memory';
+import { cancellations, savePayments } from '../payments/history';
 import './memory.css';
 
 function Correction({ zh, current, save, cancel }: {
@@ -63,7 +64,7 @@ export function MemorySettings({ zh }: { zh: boolean }) {
   }, []);
   useEffect(() => {
     if (!memory) return;
-    const next = Math.min(...[...memory.entries, ...memory.history, ...memory.routines].map(entry => entry.expiresAt));
+    const next = Math.min(...[...memory.entries, ...memory.history, ...memory.routines, ...memory.cancellations].map(entry => entry.expiresAt));
     if (!Number.isFinite(next)) return;
     // Chrome clamps delays longer than a signed 32-bit integer.
     const timer = window.setTimeout(() => {
@@ -140,6 +141,23 @@ export function MemorySettings({ zh }: { zh: boolean }) {
           </div>
         </> : <button className="plain" onClick={() => setClearing(true)}>{zh ? '清除所有记忆' : 'Clear all memory'}</button>)}
         {memory?.enabled && <DeliverySettings zh={zh} saved={memory.routines} history={memory.history} update={update} />}
+        {memory?.enabled && <>
+          <h2>{zh ? '已取消的付款' : 'Cancelled payments'}</h2>
+          <p>{zh ? '本机只保留网站、付款结果和到期日，最多30天。' :
+            'Keep only the site, payment outcome and expiry on this device for up to 30 days.'}</p>
+          <button onClick={() => update(savePayments(!memory.savePayments))}>
+            {memory.savePayments ? (zh ? '停止保存已取消的付款' : 'Stop saving cancelled payments') :
+              (zh ? '在本机保存已取消的付款' : 'Save cancelled payments locally')}
+          </button>
+          {memory.cancellations.map(({ id, site, expiresAt }) => (
+            <article key={id}>
+              <h2>{zh ? '付款已取消' : 'Payment cancelled'}</h2>
+              <p>{site}</p>
+              <p>{zh ? '到期日：' : 'Expires '}{new Date(expiresAt).toLocaleDateString(zh ? 'zh-SG' : 'en-SG')}</p>
+              <button onClick={() => update(cancellations.delete(id))}>{zh ? '删除记录' : 'Delete record'}</button>
+            </article>
+          ))}
+        </>}
       </details>
     </section>
   );

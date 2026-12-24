@@ -9,6 +9,37 @@ interface Comparison {
   language: Language;
 }
 
+// The original click has already been spent. This dialog can only return
+// to the review. A later native Pay gets its own fresh assessment.
+export function checkBeforePaying(language: Language, acknowledge: () => void) {
+  const zh = language === 'zh-Hans';
+  const { dialog, title, advice, close, show } = warningDialog(language);
+  title.textContent = zh ? '付款前请先核实' : 'Check before paying';
+  title.autofocus = true;
+  advice.textContent = zh
+    ? '我无法核对这张账单，款项可能会付给错误的公司。请使用原合约或订单上的电话核实。'
+    : 'I can’t match this bill, so you may pay the wrong company. Call the number on the original contract or order.';
+  const leave = element('button', zh ? '离开付款页面' : 'Leave payment');
+  leave.className = 'primary';
+  leave.onclick = event => { if (event.isTrusted) location.replace('about:blank'); };
+  const label = element('label', zh ? '我已自行核实收款公司。' : 'I checked the recipient independently.');
+  const checked = element('input');
+  checked.type = 'checkbox';
+  label.prepend(checked);
+  const back = element('button', zh ? '返回核对，需重新按付款' : 'Back to review — press Pay again to send');
+  back.disabled = true;
+  checked.onchange = event => { if (event.isTrusted) back.disabled = !checked.checked; };
+  back.onclick = event => {
+    if (!event.isTrusted || !dialog.open || !checked.checked) return;
+    acknowledge();
+    close();
+  };
+  dialog.oncancel = close;
+  dialog.append(leave, label, back);
+  show(true);
+  return close;
+}
+
 export function showIncomplete(language: Language) {
   const zh = language === 'zh-Hans';
   return render(language,
@@ -89,6 +120,15 @@ function render(language: Language, outcome: string, next: string, comparison?: 
     const status = element('span');
     status.setAttribute('role', 'status');
     reason.append(status);
+    for (const action of ['recovery', 'circle'] as const) {
+      const help = element('button', action === 'recovery' ? (zh ? '我被骗了' : 'I’ve been scammed') :
+        (zh ? '打开信任圈' : 'Open Trusted Circle'));
+      help.onclick = event => {
+        if (!event.isTrusted || !dialog.open || reason.hidden) return;
+        void chrome.runtime.sendMessage({ type: 'lion:payment-help', action }).catch(() => {});
+      };
+      reason.append(help);
+    }
     void notice?.catch(() => deliveryText('unknown', zh)).then(text => {
       if (text) status.append(element('br'), text);
     });

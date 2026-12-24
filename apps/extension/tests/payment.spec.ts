@@ -35,6 +35,37 @@ async function correctPayee(page: Page) {
   await settings.close();
 }
 
+test('local cancellation history requires opt-in and is minimal, removable and independent of pairing', async ({ installed, demo }) => {
+  const page = installed.pages()[0]!;
+  await page.goto(demo);
+  await grantSite(page);
+  await confirmDeposit(page);
+  await (await review(page)).click();
+  await expect.poll(async () => (await screen(page)).some(c => c.name === stopped)).toBe(true);
+  await page.keyboard.press('Escape');
+  const initial = await openMemory(page);
+  await expect(initial.getByText('Payment cancelled')).toHaveCount(0);
+  await initial.getByRole('button', { name: 'Save cancelled payments locally' }).click();
+  await expect(initial.getByRole('button', { name: 'Stop saving cancelled payments' })).toBeVisible();
+  await initial.close();
+  await page.goto(`${demo}/invoice`);
+  await page.getByRole('link', { name: 'Open my bank' }).click();
+  await page.getByRole('button', { name: 'Pay S$18,400' }).dblclick();
+  await expect.poll(async () => (await screen(page)).some(c => c.name === stopped)).toBe(true);
+  await page.keyboard.press('Escape');
+  const memory = await openMemory(page);
+  const incident = memory.getByRole('article').filter({ hasText: 'Payment cancelled' });
+  await expect(incident).toHaveCount(1);
+  await expect(incident).toContainText(demo);
+  await expect(incident).not.toContainText(/UEN|18,400|2026984|review|TP-2607|INV-/);
+  await memory.getByRole('button', { name: 'Turn off memory' }).click();
+  await expect(incident).toHaveCount(0);
+  await memory.getByRole('button', { name: 'Turn on memory' }).click();
+  await incident.getByRole('button', { name: 'Delete record' }).click();
+  await expect(incident).toHaveCount(0);
+  expect(await ledger(demo)).toMatchObject(unchanged);
+});
+
 test('after restarting Chrome, Pay on the diverted final bill never reaches the bank', async ({ demo }) => {
   const profile = await mkdtemp(join(tmpdir(), 'lion-payment-'));
   let context = await launchExtension(profile);
@@ -67,6 +98,8 @@ test('after restarting Chrome, Pay on the diverted final bill never reaches the 
     expect(explanation).toMatch(/cancelled.*cannot restart/i);
     expect(explanation).toMatch(/202698412K.*202698421K/);
     expect(explanation).toMatch(/Settings.*Memory.*Correct company/);
+    expect(explanation).toContain('Open Trusted Circle');
+    expect(explanation).toContain('I’ve been scammed');
     await expect(later.locator('html')).not.toContainText('202698412K');
     await later.keyboard.press('Escape');
     await expect(later.getByRole('heading', { name: 'Review payment' })).toBeVisible();
@@ -524,6 +557,26 @@ test('the bank recipient decides the comparison even when the invoice still name
   expect(await ledger(demo)).toMatchObject({ ...unchanged, attempts: [unchanged] });
 });
 
+test('an expired link cannot silently spend Pay even if the original review was quiet', async ({ installed, demo }) => {
+  const page = installed.pages()[0]!;
+  await page.goto(demo);
+  await grantSite(page);
+  await confirmDeposit(page);
+  const pay = await review(page);
+  const worker = installed.serviceWorkers()[0]!;
+  await worker.evaluate(() => {
+    const now = Date.now();
+    Date.now = () => now + 16 * 60_000;
+  });
+  await pay.press('Enter');
+  await expect.poll(async () => (await screen(page)).some(c => c.name === 'Check before paying')).toBe(true);
+  expect(await ledger(demo)).toMatchObject(unchanged);
+  await page.keyboard.press('Escape');
+  await pay.click();
+  await expect.poll(async () => (await screen(page)).some(c => c.name === 'Check before paying')).toBe(true);
+  expect(await ledger(demo)).toMatchObject(unchanged);
+});
+
 test('a bill seen in another tab cannot establish diversion on a standalone bank review', async ({ installed, demo }) => {
   const page = installed.pages()[0]!;
   await page.goto(demo);
@@ -535,6 +588,15 @@ test('a bill seen in another tab cannot establish diversion on a standalone bank
   await expect.poll(async () => (await screen(bank)).filter(c => /dialog/.test(c.role)))
     .toMatchObject([{ role: 'dialog', name: 'I can’t check this payment' }]);
   await bank.keyboard.press('Escape');
+  await bank.getByRole('button', { name: 'Pay S$18,400' }).click();
+  await expect.poll(async () => (await screen(bank)).some(c => c.name === 'Check before paying')).toBe(true);
+  expect(await ledger(demo)).toMatchObject(unchanged);
+  await bank.keyboard.press('Tab'); // Leave
+  await bank.keyboard.press('Tab'); // Independent check
+  await bank.keyboard.press('Space');
+  await bank.keyboard.press('Tab');
+  await bank.keyboard.press('Enter');
+  expect(await ledger(demo)).toMatchObject(unchanged);
   await bank.getByRole('button', { name: 'Pay S$18,400' }).click();
   await expect(bank.getByRole('heading', { name: 'Payment complete' })).toBeVisible();
   expect(await ledger(demo)).toMatchObject({ ...paid, attempts: [paid] });

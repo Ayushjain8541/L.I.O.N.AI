@@ -2,7 +2,8 @@ import { isCompanyUen, isSimulator } from '../commitments/deposit';
 import { getCommitment, mayObserve, memoryControl } from '../commitments/memory';
 import { getLanguage, type Language } from '../language';
 import { cancelledAlert } from './alert';
-import { currentPairing } from '../circle';
+import { companionOrigin, currentPairing } from '../circle';
+import { recordCancellation } from './history';
 import { chooseCheck, hasAiConsent, recordPaymentCheck } from '../investigation/client';
 import { validBill, validReference, type Bill, type KitchenPayment, type Reference } from './bill';
 
@@ -52,7 +53,8 @@ async function observe(key: string, origin: string, bill?: Bill, order?: Referen
 }
 
 export type PaymentDecision =
-  | { outcome: 'quiet' | 'unlinked' }
+  | { outcome: 'quiet'; expiresAt?: number }
+  | { outcome: 'unlinked'; language: Language; scope: string }
   | { outcome: 'clarify'; language: Language }
   | { outcome: 'closed'; language: Language }
   | { outcome: 'cancel'; expected: string; corrected: boolean; language: Language };
@@ -93,9 +95,13 @@ export async function assessInstalment(
   }
   const sameRecipient = job.businessUen === bill.businessUen;
   if (sameRecipient && stage === 'review') return { outcome: 'quiet' };
-  const insufficient = { outcome: sameRecipient ? 'quiet' : 'unlinked' } as const;
   const evidence = session[key] as Evidence | undefined;
-  if (!evidence || evidence.at > Date.now() || Date.now() - evidence.at > maxAge) return insufficient;
+  const expiresAt = Math.min(job.expiresAt, (evidence?.at ?? 0) + maxAge);
+  const fresh = evidence && evidence.at <= Date.now() && Date.now() < expiresAt;
+  const insufficient = sameRecipient ? { outcome: 'quiet' } as const : {
+    outcome: 'unlinked', language, scope: await digest([version, job.revision, fresh ? evidence.at : 0]),
+  } as const;
+  if (!fresh) return insufficient;
   const instalment = async () => evidence.digest === await fingerprint(origin, version, bill);
   if (payment.activity === 'kitchen' && evidence.kitchen === await kitchen(origin, version, payment)) {
     // A shared reference cannot distinguish two purchases. An explicit
@@ -116,17 +122,17 @@ export async function assessInstalment(
         return null;
       });
       if (matched == null || signal.aborted) return;
-      return { outcome: matched ? 'quiet' : 'unlinked' };
+      return matched ? { outcome: 'quiet', expiresAt } : insufficient;
     }
     // An order has a distinct invoice, and must match its own seller.
     // No suggested tool or previous result enters submission policy.
     if (await order()) {
       if (stage === 'submit') void recordPaymentCheck('separateOrder');
-      return { outcome: 'quiet' };
+      return { outcome: 'quiet', expiresAt };
     }
   }
   if (!await instalment()) return insufficient;
-  if (stage === 'review') return { outcome: 'quiet' };
+  if (stage === 'review') return { outcome: 'quiet', expiresAt };
   void recordPaymentCheck(sameRecipient ? 'sameRecipient' : 'differentRecipient');
   if (sameRecipient) return { outcome: 'quiet' };
   await chrome.storage.session.set({ [closed]: true });
@@ -134,7 +140,7 @@ export async function assessInstalment(
 }
 
 export function registerPayments() {
-  const awaitingDiscard = new Map<string, { language: Language; pairing?: string }>();
+  const awaitingDiscard = new Map<string, { language: Language; pairing?: string; saveVersion?: number }>();
   const pending = new Map<string, AbortController>();
   // Order invoice writes, invalidation and the next document's lookup even
   // when Chrome navigates before the storage operation has completed.
@@ -156,12 +162,19 @@ export function registerPayments() {
     if (origins?.length) clear(key => key.startsWith(prefix) && origins.some(pattern => key.endsWith(`:${pattern}`)));
   });
   chrome.runtime.onMessage.addListener((message, sender, respond) => {
-    if (!['lion:invoice', 'lion:payment', 'lion:review', 'lion:abort-review', 'lion:cancelled'].includes(message?.type)) return;
+    if (!['lion:invoice', 'lion:payment', 'lion:review', 'lion:abort-review', 'lion:cancelled', 'lion:payment-help'].includes(message?.type)) return;
     if (sender.id !== chrome.runtime.id || sender.frameId !== 0 || !sender.url || sender.tab?.id == null) return;
     const url = new URL(sender.url);
     if (!isSimulator(url)) return;
     const tab = sender.tab.id;
     const document = sender.documentId;
+    if (message.type === 'lion:payment-help') {
+      if (url.pathname !== '/review' || !['recovery', 'circle'].includes(message.action)) return;
+      void getLanguage().then(language => chrome.tabs.create({
+        url: message.action === 'circle' ? chrome.runtime.getURL('circle.html') : `${companionOrigin}/recovery#${language}`,
+      }));
+      return;
+    }
     if (message.type === 'lion:cancelled') {
       // A policy decision alone is insufficient: wait for the one discard
       // signal from that exact top-level document in the isolated world.
@@ -169,6 +182,9 @@ export function registerPayments() {
       const decision = awaitingDiscard.get(document);
       if (!decision) return;
       awaitingDiscard.delete(document);
+      if (decision.saveVersion !== undefined && Number.isSafeInteger(message.at)) {
+        void recordCancellation(url.origin, message.at, decision.saveVersion).catch(() => {});
+      }
       void cancelledAlert(url.origin, message.incidentId, decision.language, decision.pairing).then(respond);
       return true;
     }
@@ -187,7 +203,9 @@ export function registerPayments() {
       void writes.then(() => assessInstalment(tab, url.origin, message.bill, stage, message.review, signal))
         .then(async result => {
           if (document && stage === 'submit' && result?.outcome === 'cancel') {
-            awaitingDiscard.set(document, { language: result.language, pairing: await currentPairing() });
+            const [pairing, control] = await Promise.all([currentPairing(), memoryControl().catch(() => undefined)]);
+            const saveVersion = control?.enabled && control.savePayments ? control.version : undefined;
+            awaitingDiscard.set(document, { language: result.language, pairing, saveVersion });
             setTimeout(() => awaitingDiscard.delete(document), 3_000);
           }
           respond(result);

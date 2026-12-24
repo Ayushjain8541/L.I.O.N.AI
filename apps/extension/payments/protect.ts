@@ -1,7 +1,7 @@
 import { isSimulator, visible } from '../commitments/deposit';
 import { clarify } from '../clarification/question';
 import { isReview, readBill, readOrder, readPayment } from './bill';
-import { showIncomplete, showStop, showUncertain, showUnknown } from './warning';
+import { checkBeforePaying, showIncomplete, showStop, showUncertain, showUnknown } from './warning';
 import type { Language } from '../language';
 import type { PaymentDecision } from './worker';
 
@@ -71,13 +71,20 @@ export function protectPayment(onCancelled?: (incident: CancelledPayment) => Pro
   let observed: string | undefined;
   let pendingReview: Promise<PaymentDecision | undefined> | undefined;
   let investigated = false;
+  let acknowledgement: { scope: string; until: number } | undefined;
+  let expiry: number | undefined;
   function invalidate() {
+    clearTimeout(expiry);
+    acknowledgement = undefined;
     if (pendingReview && investigated) {
       void chrome.runtime.sendMessage({ type: 'lion:abort-review' }).catch(() => {});
     }
     pendingReview = undefined;
   }
   function advise(result: PaymentDecision | undefined, bill: NonNullable<ReturnType<typeof readPayment>>) {
+    if (result?.outcome === 'quiet' && result.expiresAt) {
+      expiry = window.setTimeout(refresh, Math.max(1, result.expiresAt - Date.now()));
+    }
     if (result?.outcome === 'clarify') {
       close = clarify(result.language, 'renovation', bill.amountSgd, answer => {
         if (answer === 'linked') return 'different-company';
@@ -156,6 +163,9 @@ export function protectPayment(onCancelled?: (incident: CancelledPayment) => Pro
     if (!event.defaultPrevented || !navigator.userActivation.isActive || !submitter || submitter !== activated) return;
     activated = undefined;
     if (bill.activity === 'kitchen') check();
+    const checked = observed === JSON.stringify(bill) ? acknowledgement : undefined;
+    acknowledgement = undefined;
+    clearTimeout(expiry);
     attempted = form;
     close?.();
     const deadline = performance.now() + checkLimitMs;
@@ -185,7 +195,7 @@ export function protectPayment(onCancelled?: (incident: CancelledPayment) => Pro
       const advice = await pending;
       if (abandon !== cancel || performance.now() >= deadline) return;
       const result: PaymentDecision | undefined = await chrome.runtime.sendMessage({ type: 'lion:payment', bill, review });
-      if (!pending || result?.outcome === 'cancel' || result?.outcome === 'closed') return result;
+      if (!pending || result?.outcome === 'cancel' || result?.outcome === 'closed' || result?.outcome === 'unlinked') return result;
       if (advice?.outcome === 'clarify') return advice;
       if (advice?.outcome === 'quiet' && result?.outcome === 'quiet') return result;
       // A failed check cannot release a held click, even when local evidence
@@ -213,6 +223,14 @@ export function protectPayment(onCancelled?: (incident: CancelledPayment) => Pro
         finish();
         attempted = undefined;
         advise(result, bill);
+      } else if (result?.outcome === 'unlinked' && (checked?.scope !== result.scope || performance.now() >= checked.until)) {
+        finish();
+        attempted = undefined;
+        close = checkBeforePaying(result.language, () => {
+          if (JSON.stringify(readPayment(form, submitter)) === JSON.stringify(bill)) {
+            acknowledgement = { scope: result.scope, until: performance.now() + 60_000 };
+          }
+        });
       } else if (result?.outcome === 'quiet' || result?.outcome === 'unlinked') {
         finish();
         // Admit only the synchronous native event for this very button.
