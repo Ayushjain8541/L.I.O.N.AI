@@ -35,6 +35,13 @@ export function request(db: PGlite, user: string, route: string, body: Record<st
     switch (route) {
       case 'GET /rest/v1/circle_pairs':
         return (await tx.query('select * from public.circle_pairs')).rows
+      case 'GET /rest/v1/circle_requests':
+        return (await tx.query('select * from public.circle_requests')).rows
+      case 'POST /rest/v1/rpc/circle_request_help':
+        return (await tx.query('select * from public.circle_request_help($1, $2, $3)',
+          [body.pairing, body.previous, body.request_id])).rows
+      case 'POST /rest/v1/rpc/circle_acknowledge':
+        return (await tx.query('select * from public.circle_acknowledge($1, $2)', [body.pairing, body.request_id])).rows
       case 'POST /rest/v1/rpc/circle_invite':
         if (!accounts.includes(String(body.recipient).toLowerCase())) throw new Error('Demo accounts only')
         return (await tx.query<{ id: string }>('select public.circle_invite($1) as id', [body.recipient])).rows[0]?.id

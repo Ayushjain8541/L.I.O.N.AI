@@ -24,7 +24,7 @@
 }
 
 /* At high text magnification keep room for whole words and dial strings. */
-@container recovery (width < 19rem) {
+@container companion (width < 19rem) {
   header > div, main {
     padding-inline: 4cqi;
   }

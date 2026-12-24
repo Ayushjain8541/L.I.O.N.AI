@@ -5,6 +5,7 @@
   "type": "module",
   "exports": {
     ".": "./src/client.ts",
+    "./requests": "./src/requests.ts",
     "./panel": "./src/Panel.tsx",
     "./style.css": "./src/style.css"
   },

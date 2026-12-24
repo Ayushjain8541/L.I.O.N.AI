@@ -1,4 +1,4 @@
-import type { Page } from '@playwright/test'
+import type { Locator, Page } from '@playwright/test'
 import { expect, openPopup } from '../tests/chrome'
 
 export async function openLink(popup: Page, name: string) {
@@ -39,4 +39,10 @@ export async function pair(browser: Page, contact: Page) {
   await senior.reload()
   await expect(senior.getByText(/Sharing is on/)).toBeVisible()
   return senior
+}
+
+/** Pass the contact page, or scope to one request when several are visible. */
+export async function acknowledgeInCompanion(inbox: Page | Locator) {
+  await inbox.getByRole('button', { name: 'I’ve seen this' }).tap()
+  await expect(inbox.getByText('Acknowledged', { exact: true })).toBeVisible()
 }

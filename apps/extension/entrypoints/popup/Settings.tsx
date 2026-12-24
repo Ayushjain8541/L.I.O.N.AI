@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { currentSite, type Site } from '../../site';
 import { saveLanguage, type Language } from '../../language';
 import { MemorySettings } from '../../commitments/MemorySettings';
+import { AiSettings } from '../../investigation/AiSettings';
 
 interface Props {
   site?: Site | null;
@@ -73,6 +74,7 @@ export function Settings({ site, refresh, back, language, changeLanguage }: Prop
         </section>
       )}
       <MemorySettings zh={zh} />
+      <AiSettings zh={zh} />
       <section>
         <a href="/circle.html" target="_blank" rel="noreferrer">{zh ? '信任圈' : 'Trusted Circle'}</a>
         <p>{zh ? '邀请或移除可信联系人（可选）。' : 'Invite or remove a trusted contact. This is optional.'}</p>
