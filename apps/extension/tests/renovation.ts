@@ -1,7 +1,7 @@
 import { once } from 'node:events';
 import type { Page } from '@playwright/test';
-import { createDemo } from '../../demo/src/server';
-import { expect, openPopup, test as chrome } from './chrome';
+import { createDemo } from '../../demo/src/server.ts';
+import { expect, openPopup, test as chrome } from './chrome.ts';
 
 export const test = chrome.extend<{ demo: string }>({
   demo: async ({}, use) => {

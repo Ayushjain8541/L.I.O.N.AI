@@ -1,5 +1,5 @@
 import type { BrowserContext, Page } from '@playwright/test';
-import { expect } from './chrome';
+import { expect } from './chrome.ts';
 
 export async function judgePage(installed: BrowserContext, demo: string) {
   const worker = installed.serviceWorkers()[0] ?? await installed.waitForEvent('serviceworker');

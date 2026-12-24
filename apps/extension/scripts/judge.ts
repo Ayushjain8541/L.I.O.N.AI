@@ -6,11 +6,14 @@ import { chromium, type BrowserContext } from '@playwright/test';
 import { createDemo } from '../../demo/src/server.ts';
 import { startDemo } from '../../../packages/circle/demo/server.ts';
 
-// Local synthetic walkthrough. Launch the actual extension and sites without
-// answering any permission, confirmation, pairing or payment prompt.
+// Only the explicit automated rehearsal answers prompts in this disposable profile.
 const check = process.argv.includes('--check');
 const pair = process.env.CIRCLE_DEMO === '1';
 const live = process.env.LION_LIVE_OLLAMA === '1';
+const rehearsal = process.argv.includes('--rehearse') ? await import('./rehearse.ts') : undefined;
+if (rehearsal && (check || !pair || !live)) {
+  throw new Error('--rehearse requires CIRCLE_DEMO=1 and LION_LIVE_OLLAMA=1, without --check.');
+}
 const host = '127.0.0.1';
 const port = Number(process.env.CIRCLE_COMPANION_PORT ?? 43107);
 if (!Number.isInteger(port) || port < 1024 || port > 65535) throw new Error('Invalid companion port');
@@ -27,7 +30,9 @@ const env = {
 };
 
 try {
-  if (pair) circle = await startDemo({ port: Number(process.env.CIRCLE_PORT ?? 43207), companionPort: port });
+  if (pair) circle = await startDemo({
+    port: Number(process.env.CIRCLE_PORT ?? 43207), companionPort: port, provider: rehearsal?.simulateEmail,
+  });
   const demoUrl = circle?.url ?? '';
   if (pair || live) {
     execFileSync('pnpm', ['--filter', '@lion/companion', 'build'], {
@@ -46,7 +51,7 @@ try {
   const address = bank.address();
   if (!address || typeof address === 'string') throw new Error('Bank unavailable');
   const path = resolve('.output/chrome-mv3');
-  chrome = await chromium.launchPersistentContext('', {
+  chrome = rehearsal ? await rehearsal.launch() : await chromium.launchPersistentContext('', {
     channel: 'chromium', headless: check, viewport: null,
     args: [`--disable-extensions-except=${path}`, `--load-extension=${path}`],
   });
@@ -76,19 +81,24 @@ try {
     if (!load.ok || !(await load.json()).done) throw new Error('Local gemma2:9b must already be installed.');
     console.log('Live local gemma2:9b ready. Enable optional AI checks in extension Settings to use it.');
   }
+  const bankOrigin = `http://${host}:${address.port}`;
+  await rehearsal?.watchTraffic(chrome, bankOrigin, origin, demoUrl);
+  const judge = chrome.pages()[0]!;
+  await judge.goto(new URL(`/judge.html?port=${address.port}`, extension).href);
+  await judge.getByRole('button', { name: 'Allow simulator access' }).waitFor({ timeout: 5000 });
+  console.log(`Judge view ready. Independent simulated bank: ${bankOrigin}/ledger`);
   if (pair) {
     console.log(`Simulated Trusted Circle, push and email. Contact: ${origin}/circle`);
     const senior = await chrome.newPage();
     await senior.goto(new URL('/circle.html', extension).href);
     const contact = await chrome.newPage();
-    await contact.goto(`${origin}/circle`);
+    if (rehearsal) await contact.setViewportSize({ width: 390, height: 844 });
+    // The automated flow uses English labels even on a Chinese-language host.
+    await contact.goto(`${origin}/circle${rehearsal ? '#en' : ''}`);
+    if (rehearsal) await rehearsal.run(judge, senior, contact, bankOrigin);
   }
-  const judge = chrome.pages()[0]!;
-  await judge.goto(new URL(`/judge.html?port=${address.port}`, extension).href);
   await judge.bringToFront();
-  await judge.getByRole('button', { name: 'Allow simulator access' }).waitFor({ timeout: 5000 });
-  console.log(`Judge view ready. Independent simulated bank: http://${host}:${address.port}/ledger`);
-  if (!check) {
+  if (!check && !rehearsal) {
     console.log('Close Chrome or press Ctrl+C to end this disposable session.');
     await chrome.waitForEvent('close', { timeout: 0 });
   }

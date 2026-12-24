@@ -28,6 +28,8 @@ WXT_CIRCLE_DEMO_URL=http://127.0.0.1:43207 WXT_COMPANION_URL=http://127.0.0.1:43
 
 ## Critical alerts and combined walkthrough
 
+For one paired session with installed Chrome, the judge, the bank and live local Ollama, use the [combined launcher](../../README.md#full-judge-walkthrough). Its [automated rehearsal](../../apps/extension/entrypoints/judge/CONTEXT.md#automated-rehearsal) skips simulated push, counts the local email handoff and verifies the original alert after both bank resets. The steps below also work with independently started services.
+
 1. Pair as above. In the contact's `/circle`, choose **Device notifications → Simulate push**. Skipping this step exercises email. For push rejection or both providers failing, restart the demo with `CIRCLE_DEMO_DELIVERY=push-failed` or `CIRCLE_DEMO_DELIVERY=unavailable` alongside `CIRCLE_DEMO=1`, then pair again in fresh profiles.
 2. Run `pnpm --filter @lion/demo dev` separately. Grant the [simulated renovation site](../../apps/demo/CONTEXT.md) access and follow the [diverted instalment](../../apps/extension/payments/CONTEXT.md). Only a confirmed cancellation sends an automatic alert. **Why?** includes the initial result. Check `/ledger` separately for zero requests and debits. A matching history or unclear relationship sends no alert.
 3. Refresh the contact's `/circle` to see the summary. Choose **I’ve seen this**. In the senior's **Settings → Trusted Circle**, refresh to see **Acknowledged**. Each incident has its own receipt. Resetting the bank or local memory leaves the remote pairing intact. **Stop sharing** clears the pair, device subscription and receipts. Re-pair for a clean inbox.
