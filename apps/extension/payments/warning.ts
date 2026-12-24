@@ -1,6 +1,7 @@
 import css from '../disclosure/warning.css?inline';
 import icon from '../assets/icon.svg?inline';
 import type { Language } from '../language';
+import { deliveryText } from '@lion/circle/summary';
 import type { Reference } from './bill';
 
 function element<K extends keyof HTMLElementTagNameMap>(tag: K, text?: string) {
@@ -31,7 +32,7 @@ export function showUnknown(language: Language) {
       'Call your bank to check the transfer before paying again.');
 }
 
-export function showStop(bill: Reference, { expected, corrected, language }: Comparison) {
+export function showStop(bill: Reference, { expected, corrected, language }: Comparison, notice: Promise<string | void>) {
   const zh = language === 'zh-Hans';
   const amount = `S$${bill.amountSgd.toLocaleString('en-SG')}`;
   return render(language,
@@ -42,7 +43,8 @@ export function showStop(bill: Reference, { expected, corrected, language }: Com
     zh ? `您确认的收款公司编号（UEN）是 ${expected}，银行显示的是 ${bill.businessUen}。` +
       '如果承包商在电话中确认收款公司已更改，请在 L.I.O.N. 中选择「设置」→「记忆」→「更正公司」。' :
       `You confirmed company number (UEN) ${expected} for this final instalment. The bank shows UEN ${bill.businessUen}. ` +
-      'If your contractor confirms a change by phone, open L.I.O.N. → Settings → Memory → Correct company.');
+      'If your contractor confirms a change by phone, open L.I.O.N. → Settings → Memory → Correct company.',
+    notice);
 }
 
 export function showUncertain(competing = false) {
@@ -66,7 +68,7 @@ export function showUncertain(competing = false) {
   };
 }
 
-function render(language: Language, outcome: string, next: string, comparison?: string) {
+function render(language: Language, outcome: string, next: string, comparison?: string, notice?: Promise<string | void>) {
   const zh = language === 'zh-Hans';
   const host = document.createElement('div');
   const root = host.attachShadow({ mode: 'closed' });
@@ -110,6 +112,12 @@ function render(language: Language, outcome: string, next: string, comparison?: 
     dialog.setAttribute('aria-modal', 'true');
     const why = element('button', zh ? '为什么？' : 'Why?');
     const reason = element('p', comparison);
+    const status = element('span');
+    status.setAttribute('role', 'status');
+    reason.append(status);
+    void notice?.catch(() => deliveryText('unknown', zh)).then(text => {
+      if (text) status.append(element('br'), text);
+    });
     reason.id = 'reason';
     reason.hidden = true;
     why.setAttribute('aria-controls', reason.id);

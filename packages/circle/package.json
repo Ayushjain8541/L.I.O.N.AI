@@ -6,8 +6,14 @@
   "exports": {
     ".": "./src/client.ts",
     "./requests": "./src/requests.ts",
+    "./summary": "./src/summary.ts",
+    "./server": "./src/server.ts",
     "./panel": "./src/Panel.tsx",
     "./style.css": "./src/style.css"
+  },
+  "imports": {
+    "#delivery": "./src/delivery.ts",
+    "#summary": "./src/summary.ts"
   },
   "scripts": {
     "build": "tsc --noEmit",
@@ -18,12 +24,15 @@
   },
   "dependencies": {
     "@supabase/supabase-js": "2.121.0",
-    "react": "^19.3.1"
+    "react": "^19.3.1",
+    "web-push": "4.0.0"
   },
   "devDependencies": {
     "@electric-sql/pglite": "0.6.4",
     "@types/node": "26.6.12",
     "@types/react": "19.3.4",
+    "@types/web-push": "3.6.4",
+    "http_ece": "1.2.1",
     "typescript": "~6.0.3"
   }
 }

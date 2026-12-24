@@ -12,7 +12,9 @@ export default function CirclePage() {
   const zh = language === "zh-Hans";
   const title = zh ? "信任圈" : "Trusted Circle";
   useEffect(() => {
-    if (/^zh(?:-|$)/i.test(navigator.language)) setLanguage("zh-Hans");
+    if (location.hash === "#zh-Hans" || (location.hash !== "#en" && /^zh(?:-|$)/i.test(navigator.language))) {
+      setLanguage("zh-Hans");
+    }
     setReady(true);
   }, []);
   useEffect(() => { document.title = `${title} | L.I.O.N.`; }, [title]);
@@ -21,7 +23,7 @@ export default function CirclePage() {
       <CompanionHeader language={language} onChange={setLanguage} />
       <main className="circle-main">
         <h1>{title}</h1>
-        {ready && <CirclePanel circle={getCircle()} language={language} />}
+        {ready && <CirclePanel circle={getCircle()} language={language} pushKey={process.env.NEXT_PUBLIC_CIRCLE_VAPID_KEY} />}
         <a href="/recovery" rel="noreferrer">{zh ? "我被骗了" : "I’ve been scammed"}</a>
       </main>
     </>

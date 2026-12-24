@@ -1,5 +1,6 @@
 import { PGlite } from '@electric-sql/pglite'
 import { readdir, readFile } from 'node:fs/promises'
+import type { Dispatch } from '../src/delivery.ts'
 
 const accounts = ['senior@example.test', 'contact@example.test', 'other@example.test']
 
@@ -9,6 +10,7 @@ export async function database() {
   await db.exec(`
     create role anon;
     create role authenticated;
+    create role service_role;
     create schema auth;
     create table auth.users (
       id uuid primary key default gen_random_uuid(), email text unique,
@@ -27,6 +29,16 @@ export async function database() {
   return db
 }
 
+export function dispatcher(db: PGlite): Dispatch {
+  return ({ sender, pairing, incident, category, operation, attempt }) => db.transaction(async tx => {
+    await tx.exec('set local role service_role')
+    const result = await tx.query<{ result: Awaited<ReturnType<Dispatch>> }>(
+      'select public.circle_dispatch($1,$2,$3,$4,$5,$6) as result',
+      [sender, pairing, incident, category, operation, attempt])
+    return result.rows[0]!.result
+  })
+}
+
 // Explicit subset of PostgREST. Run even reads as authenticated, under RLS.
 export function request(db: PGlite, user: string, route: string, body: Record<string, unknown>) {
   return db.transaction(async tx => {
@@ -37,6 +49,12 @@ export function request(db: PGlite, user: string, route: string, body: Record<st
         return (await tx.query('select * from public.circle_pairs')).rows
       case 'GET /rest/v1/circle_requests':
         return (await tx.query('select * from public.circle_requests')).rows
+      case 'POST /rest/v1/rpc/circle_deliveries':
+        return (await tx.query('select * from public.circle_deliveries()')).rows
+      case 'POST /rest/v1/rpc/circle_subscribe':
+        await tx.query('select public.circle_subscribe($1,$2,$3,$4)',
+          [body.pairing, body.endpoint, body.p256dh, body.auth_key])
+        return
       case 'POST /rest/v1/rpc/circle_request_help':
         return (await tx.query('select * from public.circle_request_help($1, $2, $3)',
           [body.pairing, body.previous, body.request_id])).rows

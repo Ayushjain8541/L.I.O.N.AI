@@ -1,6 +1,7 @@
 import { isCompanyUen, isSimulator } from '../commitments/deposit';
 import { getCommitment, mayObserve, memoryControl } from '../commitments/memory';
 import { getLanguage, type Language } from '../language';
+import { cancelledAlert } from './alert';
 import { chooseCheck, hasAiConsent, recordPaymentCheck } from '../investigation/client';
 import { validBill, validReference, type Bill, type KitchenPayment, type Reference } from './bill';
 
@@ -132,6 +133,7 @@ export async function assessInstalment(
 }
 
 export function registerPayments() {
+  const awaitingDiscard = new Map<string, Language>();
   const pending = new Map<string, AbortController>();
   // Order invoice writes, invalidation and the next document's lookup even
   // when Chrome navigates before the storage operation has completed.
@@ -153,12 +155,22 @@ export function registerPayments() {
     if (origins?.length) clear(key => key.startsWith(prefix) && origins.some(pattern => key.endsWith(`:${pattern}`)));
   });
   chrome.runtime.onMessage.addListener((message, sender, respond) => {
-    if (!['lion:invoice', 'lion:payment', 'lion:review', 'lion:abort-review'].includes(message?.type)) return;
+    if (!['lion:invoice', 'lion:payment', 'lion:review', 'lion:abort-review', 'lion:cancelled'].includes(message?.type)) return;
     if (sender.id !== chrome.runtime.id || sender.frameId !== 0 || !sender.url || sender.tab?.id == null) return;
     const url = new URL(sender.url);
     if (!isSimulator(url)) return;
     const tab = sender.tab.id;
     const document = sender.documentId;
+    if (message.type === 'lion:cancelled') {
+      // A policy decision alone is insufficient: wait for the one discard
+      // signal from that exact top-level document in the isolated world.
+      if (!document || url.pathname !== '/review' || typeof message.incidentId !== 'string') return;
+      const language = awaitingDiscard.get(document);
+      if (!language) return;
+      awaitingDiscard.delete(document);
+      void cancelledAlert(url.origin, message.incidentId, language).then(respond);
+      return true;
+    }
     if (message.type === 'lion:abort-review') {
       if (document) pending.get(document)?.abort();
       return;
@@ -172,7 +184,13 @@ export function registerPayments() {
       if (controller && document) pending.set(document, controller);
       const signal = controller && AbortSignal.any([controller.signal, AbortSignal.timeout(1_900)]);
       void writes.then(() => assessInstalment(tab, url.origin, message.bill, stage, message.review, signal))
-        .then(respond, () => respond()).finally(() => {
+        .then(result => {
+          if (document && stage === 'submit' && result?.outcome === 'cancel') {
+            awaitingDiscard.set(document, result.language);
+            setTimeout(() => awaitingDiscard.delete(document), 3_000);
+          }
+          respond(result);
+        }, () => respond()).finally(() => {
           if (document && pending.get(document) === controller) pending.delete(document);
         });
     } else return;

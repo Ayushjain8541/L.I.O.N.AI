@@ -1,6 +1,9 @@
 import { once } from 'node:events'
+import { randomBytes } from 'node:crypto'
 import { createServer, type IncomingMessage } from 'node:http'
-import { database, request } from './database.ts'
+import { generateVAPIDKeys } from 'web-push'
+import { database, dispatcher, request } from './database.ts'
+import { deliver } from '../src/delivery.ts'
 
 interface User { id: string; email: string }
 
@@ -14,8 +17,11 @@ async function readBody(req: IncomingMessage) {
 }
 
 /** Volatile, loopback-only test substitute. No live credentials or real emails. */
-export async function startDemo({ port, companionPort }: { port: number; companionPort: number }) {
+export async function startDemo({ port, companionPort, provider }: {
+  port: number; companionPort: number; provider?: (request: Request) => Promise<Response>
+}) {
   const db = await database()
+  const vapid = { ...generateVAPIDKeys(), subject: 'mailto:alerts@example.test' }
   const sessions = new Map<string, { user: User; expires: number }>()
   const companion = `http://127.0.0.1:${companionPort}`
   const server = createServer(async (req, res) => {
@@ -54,6 +60,21 @@ export async function startDemo({ port, companionPort }: { port: number; compani
       if (route === 'GET /auth/v1/user') return send(200, session.user)
       if (route === 'POST /auth/v1/logout') {
         sessions.delete(token)
+        return send(204)
+      }
+      if (route === 'POST /api/circle-alert') {
+        const result = await deliver(session.user.id, body, dispatcher(db), {
+          vapid,
+          resend: { key: 'local-demo', from: 'alerts@example.test' },
+          send: provider ?? (async () => Response.json({ id: crypto.randomUUID() })),
+        })
+        return send(200, result)
+      }
+      if (route === 'POST /rest/v1/rpc/circle_demo_subscribe') {
+        await request(db, session.user.id, 'POST /rest/v1/rpc/circle_subscribe', {
+          pairing: body.pairing, endpoint: 'https://fcm.googleapis.com/fcm/send/synthetic-only',
+          p256dh: generateVAPIDKeys().publicKey, auth_key: randomBytes(16).toString('base64url'),
+        })
         return send(204)
       }
       const result = await request(db, session.user.id, route, body)

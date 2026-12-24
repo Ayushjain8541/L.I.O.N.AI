@@ -3,6 +3,7 @@ import { createClient, type SupabaseClient, type SupportedStorage } from '@supab
 export interface Circle {
   client: SupabaseClient
   simulation: boolean
+  alertUrl: string | null
 }
 
 export interface Pair {
@@ -48,7 +49,8 @@ export function createCircle({ demoUrl, companionOrigin, url, key, storage: sess
       }),
     },
   })
-  return { client, simulation: !!demoUrl }
+  const service = demoUrl || (/^https:\/\/[a-z0-9.-]+(?::\d+)?$/i.test(companionOrigin) ? companionOrigin : null)
+  return { client, simulation: !!demoUrl, alertUrl: service && `${service}/api/circle-alert` }
 }
 
 /** Fresh RLS read. Only `outgoing` with an accepted contact permits sharing. */

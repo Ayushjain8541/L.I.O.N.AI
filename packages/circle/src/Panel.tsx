@@ -4,6 +4,8 @@ import { useEffect, useRef, useState } from 'react'
 import { loadCircle, type Circle, type Membership, type Pair } from '@lion/circle'
 import { loadRequests, type Receipt } from '@lion/circle/requests'
 import { Help } from './Help'
+import { Alert, UrgentReport } from './Alert'
+import { Notifications, unsubscribeDevice } from './Notifications'
 import { SignIn } from './SignIn'
 
 interface Props {
@@ -11,6 +13,7 @@ interface Props {
   language: 'en' | 'zh-Hans'
   // Only the extension invites. The companion shows received invitations.
   companionOrigin?: string
+  pushKey?: string
 }
 
 function Terms({ zh }: { zh: boolean }) {
@@ -20,8 +23,8 @@ function Terms({ zh }: { zh: boolean }) {
         ? '配对后，联系人会收到求助信息。遇到紧急诈骗风险时，系统会自动提醒联系人，即使付款已被拦截。'
         : 'After pairing, the contact receives requests for help and automatic alerts for critical incidents, even if a payment was stopped.'}</p>
       <p>{zh
-        ? '提醒只列出时间、风险、涉及的机构、尝试的操作和已知结果，并请联系人打电话。'
-        : 'Alerts ask the contact to call. They include only the time, concern, organisation if relevant, action and known outcome.'}</p>
+        ? '提醒通过推送通知或电邮发出，只列出时间、风险、涉及的机构、尝试的操作和已知结果，并请联系人打电话。'
+        : 'Alerts by push notification or email ask the contact to call. They include only the time, concern, organisation if relevant, action and known outcome.'}</p>
       <p>{zh
         ? '联系人不能批准付款，也看不到浏览记录或设备上的记忆。双方随时可以停止分享。'
         : 'Contacts cannot approve payments or see browsing history or saved memories. Either person can stop sharing at any time.'}</p>
@@ -29,10 +32,10 @@ function Terms({ zh }: { zh: boolean }) {
   )
 }
 
-type Change = (operation: () => PromiseLike<{ error: unknown }>) => void
+type Change = (operation?: () => PromiseLike<{ error: unknown }>) => void
 type Snapshot = Membership & { receipts: Receipt[] | null; revision: number }
 
-function Account({ membership, circle, companionOrigin, language, change }: Props & {
+function Account({ membership, circle, companionOrigin, language, change, pushKey }: Props & {
   membership: Snapshot; circle: Circle; change: Change
 }) {
   const zh = language === 'zh-Hans'
@@ -43,6 +46,14 @@ function Account({ membership, circle, companionOrigin, language, change }: Prop
     <>
       <h2>{zh ? '已开启分享' : 'Sharing is on'}</h2>
       <p>{pair.senior_id === membership.user.id ? pair.contact_email : pair.senior_email}</p>
+      {receipts?.filter(r => r.pair_id === pair.id && r.kind !== 'manual').map(receipt => (
+        <Alert key={`${membership.revision}:${receipt.id}`} circle={circle} receipt={receipt}
+          senior={pair.senior_id === membership.user.id} zh={zh} />
+      ))}
+      {receipts && pair.senior_id === membership.user.id && (
+        <UrgentReport key={`urgent:${membership.revision}`} circle={circle} pairing={pair.id} zh={zh}
+          previous={receipts.some(r => r.pair_id === pair.id && r.kind === 'urgent')} refresh={() => change()} />
+      )}
       {receipts ? (
         <Help key={membership.revision} circle={circle} pairing={pair.id} zh={zh}
           senior={pair.senior_id === membership.user.id}
@@ -50,6 +61,9 @@ function Account({ membership, circle, companionOrigin, language, change }: Prop
       ) : <p role="alert">{zh
         ? '无法查看求助信息。请刷新或直接致电。'
         : 'Couldn’t check requests. Refresh or call directly.'}</p>}
+      {(pushKey || circle.simulation) && pair.contact_id === membership.user.id && (
+        <Notifications circle={circle} pairing={pair.id} pushKey={pushKey} zh={zh} />
+      )}
       <p>{zh ? '退出登录不会停止分享。' : 'Signing out leaves sharing on.'}</p>
       <button onClick={() => remove(pair)}>{zh ? '停止分享' : 'Stop sharing'}</button>
       <details>
@@ -161,8 +175,8 @@ export function CirclePanel(props: Props) {
   return (
     <div className="circle">
       {circle.simulation && <p className="circle-demo">{zh
-        ? '本地模拟 · 仅限虚构账号'
-        : 'Local simulation · Test accounts'}</p>}
+        ? '本地模拟 · 仅限虚构账号 · 模拟通知和电邮'
+        : 'Local simulation · Test accounts · Simulated notifications and email'}</p>}
       {busy && <p role="status">{zh ? '正在核实…' : 'Checking…'}</p>}
       <fieldset disabled={busy} aria-live="polite" aria-busy={busy}>
         {failed ? (
@@ -181,7 +195,10 @@ export function CirclePanel(props: Props) {
           <div className="circle-account">
             {membership && <p>{membership.user.email}</p>}
             {!failed && <button onClick={() => change()}>{zh ? '刷新' : 'Refresh'}</button>}
-            <button onClick={() => change(() => client.auth.signOut({ scope: 'local' }))}>
+            <button onClick={() => change(async () => {
+              if (!circle.simulation && props.pushKey) await unsubscribeDevice().catch(() => {})
+              return client.auth.signOut({ scope: 'local' })
+            })}>
               {zh ? '退出登录' : 'Sign out'}
             </button>
           </div>

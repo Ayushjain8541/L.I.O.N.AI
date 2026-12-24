@@ -1,4 +1,5 @@
 import type { BrowserContext, Page } from '@playwright/test'
+import { createECDH, randomBytes } from 'node:crypto'
 import { expect, test } from '../tests/chrome'
 import { openCircle } from './flows'
 
@@ -50,4 +51,40 @@ test('hosted configuration requires an email code on both surfaces before RLS ac
   ])
   expect(logout.ok()).toBe(true)
   await expect(page.getByLabel('Your email')).toBeVisible()
+})
+
+test('a paired contact explicitly enables push with a synthetic browser subscription', async ({ installed, page }) => {
+  await interceptAuth(installed)
+  const calls = await interceptAuth(page.context())
+  const device = {
+    endpoint: 'https://fcm.googleapis.com/fcm/send/synthetic-only',
+    keys: { auth: randomBytes(16).toString('base64url'), p256dh: createECDH('prime256v1').generateKeys().toString('base64url') },
+  }
+  // Register the real local service worker, never ask Chrome's push provider
+  // for a device endpoint. The SDK still authenticates the resulting write.
+  await page.addInitScript(subscription => {
+    Object.defineProperty(PushManager.prototype, 'subscribe', { value: async (options: PushSubscriptionOptionsInit) => {
+      if (!options?.userVisibleOnly || !options.applicationServerKey) throw new Error('Missing app key')
+      return { toJSON: () => subscription }
+    } })
+  }, device)
+  const senior = await openCircle(installed.pages()[0]!)
+  await verify(senior, 'senior@example.test')
+  await senior.getByLabel('Contact’s email').fill('contact@example.test')
+  await senior.getByRole('button', { name: 'Agree and invite' }).click()
+  await expect(senior.getByText(/Waiting for/)).toBeVisible()
+  await page.goto('/circle')
+  await verify(page, 'contact@example.test')
+  await page.getByRole('button', { name: 'Agree and accept' }).tap()
+  await expect(page.getByText('Device notifications')).toBeVisible()
+  expect(calls).not.toContain('/rest/v1/rpc/circle_subscribe')
+  await page.getByText('Device notifications').tap()
+  await page.getByRole('button', { name: 'Enable notifications' }).tap()
+  await expect(page.getByText('Notifications enabled on this device.')).toBeVisible()
+  expect(calls.filter(p => p.endsWith('circle_subscribe'))).toHaveLength(1)
+  const worker = await page.evaluate(async () => (await navigator.serviceWorker.ready).active?.scriptURL)
+  expect(worker).toMatch(/\/circle-alerts\.js$/)
+  expect(calls).not.toContain('/rest/v1/rpc/circle_acknowledge')
+  await page.getByRole('button', { name: 'Stop sharing' }).tap()
+  await expect(page.getByText(/No invitations/)).toBeVisible()
 })
