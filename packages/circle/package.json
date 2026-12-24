@@ -1,0 +1,28 @@
+{
+  "name": "@lion/circle",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "exports": {
+    ".": "./src/client.ts",
+    "./panel": "./src/Panel.tsx",
+    "./style.css": "./src/style.css"
+  },
+  "scripts": {
+    "build": "tsc --noEmit",
+    "typecheck": "tsc --noEmit",
+    "dev": "node --experimental-strip-types --watch demo/main.ts",
+    "demo": "node --experimental-strip-types demo/main.ts",
+    "test": "node --experimental-strip-types --test test/*.test.ts"
+  },
+  "dependencies": {
+    "@supabase/supabase-js": "2.121.0",
+    "react": "^19.3.1"
+  },
+  "devDependencies": {
+    "@electric-sql/pglite": "0.6.4",
+    "@types/node": "26.6.12",
+    "@types/react": "19.3.4",
+    "typescript": "~6.0.3"
+  }
+}
