@@ -10,6 +10,9 @@ importers:
 
   apps/extension:
     dependencies:
+      '@lion/truthguard':
+        specifier: workspace:*
+        version: link:../../packages/truthguard
       dexie:
         specifier: ^4.4.7
         version: 4.4.7
@@ -50,6 +53,16 @@ importers:
       wxt:
         specifier: ^0.21.5
         version: 0.21.5(rolldown@1.6.0)(typescript@6.0.3)(vite@8.4.6(@types/node@26.6.12)(jiti@2.7.0))
+
+  packages/truthguard:
+    dependencies:
+      dexie:
+        specifier: ^4.4.7
+        version: 4.4.7
+    devDependencies:
+      typescript:
+        specifier: ~6.0.3
+        version: 6.0.3
 
 packages:
 
