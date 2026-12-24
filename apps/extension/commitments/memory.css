@@ -1,0 +1,21 @@
+.memory summary {
+  font-size: 1.15rem;
+  font-weight: 700;
+  min-height: 48px;
+  cursor: pointer;
+}
+.memory article { margin: 16px 0; }
+.memory article p { margin: 8px 0; }
+.memory-actions { display: flex; flex-wrap: wrap; gap: 12px; }
+.memory input[type="text"] {
+  width: 100%;
+  min-height: 48px;
+  margin-top: 6px;
+  font: inherit;
+  color: inherit;
+  padding: 8px;
+  border: 2px solid;
+  border-radius: 8px;
+}
+.memory .verify { display: flex; gap: 12px; margin: 16px 0; cursor: pointer; }
+.memory input[type="checkbox"] { flex: none; width: 24px; height: 24px; accent-color: #164d3c; }
