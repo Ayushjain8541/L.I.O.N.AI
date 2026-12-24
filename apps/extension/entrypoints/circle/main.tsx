@@ -1,7 +1,7 @@
 import { createRoot } from 'react-dom/client'
 import { CirclePanel } from '@lion/circle/panel'
 import { getLanguage } from '../../language'
-import { companionOrigin, getCircle } from '../../circle'
+import { companionOrigin, getCircle, rememberPairing } from '../../circle'
 import '@lion/circle/style.css'
 import './page.css'
 
@@ -14,8 +14,8 @@ getLanguage().then(language => {
     <main className="circle-main">
       <header><img src="/icons/48.png" alt="" width="44" height="44" /> L.I.O.N.</header>
       <h1>{title}</h1>
-      <CirclePanel circle={getCircle()} language={language} companionOrigin={companionOrigin} />
-      <a href={`${companionOrigin}/recovery`} target="_blank" rel="noreferrer">
+      <CirclePanel circle={getCircle()} language={language} companionOrigin={companionOrigin} onPairing={rememberPairing} />
+      <a href={`${companionOrigin}/recovery#${language}`} target="_blank" rel="noreferrer">
         {zh ? '我被骗了' : 'I’ve been scammed'}
       </a>
     </main>,

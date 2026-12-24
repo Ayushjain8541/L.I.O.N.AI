@@ -8,7 +8,8 @@ db.version(2).stores({
   disclosures: '[site+categories+outcome],expiresAt',
   routines: 'site,expiresAt',
 });
-export const controls = db.table<{ enabled: boolean; version: number }, string>('controls');
+db.version(3).stores({ cancellations: 'id,expiresAt' });
+export const controls = db.table<{ enabled: boolean; version: number; savePayments?: boolean }, string>('controls');
 
 export async function memoryControl() {
   return (await controls.get('memory')) ?? { enabled: true, version: 0 };
@@ -16,8 +17,8 @@ export async function memoryControl() {
 
 export function setMemoryEnabled(enabled: boolean) {
   return db.transaction('rw', controls, async () => {
-    const { version } = await memoryControl();
-    await controls.put({ enabled, version: version + 1 }, 'memory');
+    const previous = await memoryControl();
+    await controls.put({ ...previous, enabled, version: previous.version + 1 }, 'memory');
   });
 }
 

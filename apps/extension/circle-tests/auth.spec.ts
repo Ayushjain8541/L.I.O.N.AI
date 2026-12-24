@@ -9,6 +9,7 @@ async function interceptAuth(context: BrowserContext) {
   const paths: string[] = []
   await context.route('https://**/*', async route => {
     const target = new URL(route.request().url())
+    if (target.origin === `https://127.0.0.1:${process.env.CIRCLE_COMPANION_PORT ?? 44107}`) return route.continue()
     if (target.origin !== 'https://lion-fixture.supabase.co') return route.abort()
     paths.push(target.pathname)
     const response = await route.fetch({

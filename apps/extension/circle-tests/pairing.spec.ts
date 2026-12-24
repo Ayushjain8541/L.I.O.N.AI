@@ -5,7 +5,7 @@ import { openCircle, openLink, pair } from './flows'
 async function openRecovery(page: Page, baseURL: string) {
   const popup = await openPopup(page)
   const guide = await openLink(popup, 'I’ve been scammed')
-  await expect(guide).toHaveURL(`${baseURL}/recovery`)
+  await expect(guide).toHaveURL(`${baseURL}/recovery#en`)
   await expect(guide.getByRole('heading', { name: 'What happened?' })).toBeVisible()
   await guide.close()
 }
@@ -33,6 +33,7 @@ test('Mandarin: the wrong account sees nothing; the invited account can decline'
   await popup.getByRole('button', { name: 'Settings' }).click()
   await popup.getByRole('combobox').selectOption('zh-Hans')
   const senior = await openLink(popup, '信任圈')
+  await expect(senior.getByRole('link', { name: '我被骗了' })).toHaveAttribute('href', /recovery#zh-Hans$/)
   await senior.getByRole('button', { name: /senior@example.test/ }).press('Enter')
   await expect(senior.getByText(/自动提醒/)).toBeVisible()
   await expect(senior.getByLabel('联系人的电邮')).toHaveValue('contact@example.test')
@@ -40,6 +41,7 @@ test('Mandarin: the wrong account sees nothing; the invited account can decline'
   await expect(senior.getByText(/等待对方/)).toBeVisible()
   await page.goto('/circle')
   await page.getByRole('button', { name: '中文' }).click()
+  await expect(page.getByRole('link', { name: '我被骗了' })).toHaveAttribute('href', '/recovery#zh-Hans')
   await page.getByText('其他模拟账号').click()
   await page.getByRole('button', { name: /other@example.test/ }).click()
   await expect(page.getByText(/没有邀请/)).toBeVisible()

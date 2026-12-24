@@ -47,6 +47,24 @@ test("the checked Singapore directory can be used offline without sending the ch
   expect(traffic).toEqual([]);
 });
 
+test("dial links retire while the directory is open, including after a suspended tab resumes", async ({ page }) => {
+  await page.clock.install({ time: new Date("2027-03-23T23:59:55+08:00") });
+  await page.goto("/recovery");
+  await page.getByRole("button", { name: /sent money/ }).tap();
+  await page.getByText("Show bank numbers").tap();
+  await expect(page.locator('a[href^="tel:"]')).toHaveCount(8);
+  await page.clock.fastForward(6_000);
+  await expect(page.locator('a[href^="tel:"]')).toHaveCount(0);
+  await expect(page.getByText(/cannot confirm/)).toBeVisible();
+  await page.clock.setSystemTime(new Date("2027-03-22T12:00:00+08:00"));
+  await page.reload();
+  await page.getByRole("button", { name: /sent money/ }).tap();
+  await expect(page.locator('a[href^="tel:"]')).toHaveCount(8);
+  await page.clock.setSystemTime(new Date("2027-04-01T12:00:00+08:00"));
+  await page.evaluate(() => window.dispatchEvent(new Event("pageshow")));
+  await expect(page.locator('a[href^="tel:"]')).toHaveCount(0);
+});
+
 test("after review expires only independent ways to reach the bank remain", async ({ page }) => {
   await page.clock.setFixedTime(new Date("2027-04-01T12:00:00+08:00"));
   await page.goto("/recovery");

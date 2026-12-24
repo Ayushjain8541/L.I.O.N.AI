@@ -1,10 +1,10 @@
 import { useState } from 'react'
-import type { Circle } from '@lion/circle'
+import { ReceiptTime, type Participant } from './Participant'
 import { acknowledge, sendAlert, type Receipt } from '@lion/circle/requests'
 import { deliveryText, summary } from '#summary'
 
-export function UrgentReport({ circle, pairing, zh, refresh, previous }: {
-  circle: Circle; pairing: string; zh: boolean; refresh: () => void; previous: boolean
+export function UrgentReport({ circle, pairing, zh, refresh, previous }: Participant & {
+  refresh: () => void; previous: boolean
 }) {
   const [attempt, setAttempt] = useState<string>()
   const [pending, setPending] = useState(false)
@@ -33,9 +33,7 @@ export function UrgentReport({ circle, pairing, zh, refresh, previous }: {
   )
 }
 
-export function Alert({ circle, receipt, senior, zh }: {
-  circle: Circle; receipt: Receipt; senior: boolean; zh: boolean
-}) {
+export function Alert({ circle, receipt, senior, zh }: Participant & { receipt: Receipt }) {
   const [seen, setSeen] = useState(!!receipt.acknowledged_at)
   const [delivery, setDelivery] = useState(receipt.delivery)
   const [state, setState] = useState<'ready' | 'pending' | 'failed'>('ready')
@@ -65,9 +63,7 @@ export function Alert({ circle, receipt, senior, zh }: {
   return (
     <section className="circle-terms" aria-label={title}>
       <strong>{title}</strong>
-      <p><time dateTime={receipt.sent_at}>{new Date(receipt.sent_at).toLocaleString(zh ? 'zh-SG' : 'en-SG', {
-        timeZone: 'Asia/Singapore', dateStyle: 'medium', timeStyle: 'short',
-      })} {zh ? '新加坡时间' : 'SGT'}</time></p>
+      <p><ReceiptTime at={receipt.sent_at} zh={zh} /></p>
       {!senior && state !== 'failed' && <p>{summary(receipt.kind, zh)}</p>}
       <p role="status" aria-label={title}>{message}</p>
       {(!senior || delivery === 'failed') && !seen && state !== 'failed' && (

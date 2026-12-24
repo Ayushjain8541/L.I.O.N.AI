@@ -155,6 +155,22 @@ test('competing commitments permit a proposed read of available evidence or one 
   }
 });
 
+test('only a tentative purchase corresponding to a permitted read can be proposed', async () => {
+  const facts = { kind: 'competing-payments', invoice: 'delivery', available: 'both' };
+  try {
+    reply = { content: '{"check":"propose-order"}' };
+    const response = await post(facts);
+    assert.equal(response.status, 200);
+    assert.equal((await response.json()).proposal, 'order');
+    for (const proposal of ['instalment', { confirmed: true }, 'consent']) {
+      reply = { content: JSON.stringify({ check: 'compare-order', proposal }) };
+      assert.equal((await post(facts)).status, 502);
+    }
+  } finally {
+    reply = {};
+  }
+});
+
 test('hostile output, exhausted tokens and outages yield no instruction and no retry', async () => {
   try {
     for (reply of [

@@ -12,31 +12,34 @@ Chinese labels and short offers used there. It makes no external calls.
   names, query strings or field values. Neither URL paths nor the clock select
   a verdict.
 - `worker.ts` allows one handoff to the next monitored document in that tab
-  and exact origin within a minute. A lost worker, revoked grant, disabled
+  and exact origin within a minute. Revocation deletes pending offers even
+  when the tab is away. A lost worker, revoked grant, disabled
   memory or missing evidence leaves no basis for comparison. An appliance
   order competes only with an active, confirmed final instalment for the same
   project and amount with a different UEN.
 - `watch.ts` matches the visible outgoing transfer. A purchase, explicit
   appliance purpose or missing link stays quiet. Changes to the transfer
   invalidate answers. Focus, visibility and Settings changes trigger local
-  rechecks of permission, memory version and commitment revision. The review
+  rechecks of permission, memory version and commitment revision. Every
+  answer also rechecks them; corrections describe the company confirmed
+  without claiming an earlier payment. The review
   expires after five minutes or at the commitment expiry, whichever comes first.
   The answer has no effect on future visits. No payment is held, submitted
   or cancelled here.
 
 ## Reusing the question for a bounded investigation (T17)
 
-At the decision point in `watch.ts`, reuse `clarify(language, 'renovation',
+The [bank guard](../payments/protect.ts) reuses `clarify(language, 'renovation',
 amountSgd, assess)` from `question.ts` when two purchases remain plausible
 and the permitted check selects a clarification. Use **one** caller per review.
 Keep the returned close function and call it on invalidation. Supply the saved
 extension language and locally validated amount. The model cannot supply copy,
 answers, consent or an action.
 
-`assess` receives the trusted choice and returns a `Guidance` value for the
+`assess` receives the trusted choice and returns a `Guidance` value or promise for the
 same dialog. `linked` confirms only the senior’s intended purchase. Recheck
-the current bill, commitment and payee locally. `separate` removes the
-renovation restriction for this transfer; assess the appliance independently.
+the current bill, commitment and payee locally. For `separate`, assess the
+appliance independently. A contradictory seller or invoice needs guidance.
 `unsure` leaves the link unresolved and offers help. `change` withdraws the
 previous choice and returns to `ask`; `dismissed` supplies no confirmation.
 `refund` applies to the bicycle only. The close control dismisses advice.

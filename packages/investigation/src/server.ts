@@ -103,9 +103,12 @@ export async function investigate(req: IncomingMessage, res: ServerResponse) {
         - "delivery": investigate a possible separate appliance purchase using "compare-order".
         - "unclear": choose "clarify" to ask what the senior is paying for.
         The available field lists records that can be read. "both" means either check is available.
-        When the relevant record is unavailable, choose "clarify". Return JSON with key check.`,
+        When the relevant record is unavailable, choose "clarify". Return JSON with key check.
+        The optional propose- variants also suggest keeping the purchase tentative for this review.`,
       prompt: JSON.stringify(facts),
-      output: Output.object({ schema: z.strictObject({ check: z.enum(benefit ? benefitChoices : paymentChoices) }) }),
+      output: Output.object({ schema: z.strictObject({
+        check: z.enum(benefit ? benefitChoices : [...paymentChoices, 'propose-order', 'propose-instalment'] as const),
+      }) }),
       maxOutputTokens, temperature: 0, maxRetries: 0,
       abortSignal: AbortSignal.any([deadline, disconnected.signal]),
     });
@@ -113,8 +116,10 @@ export async function investigate(req: IncomingMessage, res: ServerResponse) {
     if (!inputTokens || !outputTokens) return finish(502);
     // USD per million tokens: $0.10 input + $0.40 output; ignore cache discounts.
     const estimatedMicroUsd = config.name === 'openai' ? Math.ceil((inputTokens + 4 * outputTokens) / 10) : 0;
+    const { check } = result.output;
+    const proposal = check === 'propose-order' ? 'order' : check === 'propose-instalment' ? 'instalment' : undefined;
     const choice = readChoice(facts, {
-      check: result.output.check,
+      ...(proposal ? { check: `compare-${proposal}`, proposal } : { check }),
       usage: { inputTokens, outputTokens, estimatedMicroUsd },
     });
     if (!choice || result.finishReason !== 'stop') return finish(502);

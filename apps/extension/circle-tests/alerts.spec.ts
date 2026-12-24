@@ -1,16 +1,52 @@
 import type { Page } from '@playwright/test'
-import { expect, grantSite } from '../tests/chrome'
+import { expect, grantSite, screen as controls } from '../tests/chrome'
 import { confirmDeposit, test } from '../tests/renovation'
 import { acknowledgeInCompanion, pair } from './flows'
 
+test('a replacement pairing cannot inherit a cancellation while authorisation is in flight', async ({ installed, page, demo }) => {
+  const browser = installed.pages()[0]!
+  const senior = await pair(browser, page)
+  await browser.bringToFront()
+  await browser.goto(demo)
+  await grantSite(browser)
+  await confirmDeposit(browser)
+  await browser.getByRole('link', { name: 'Open mail' }).click()
+  await browser.getByRole('link', { name: 'Open my bank' }).click()
+  const requests: string[] = []
+  installed.on('request', request => {
+    if (request.url().endsWith('/api/circle-alert')) requests.push(request.method())
+  })
+  let release!: () => void
+  const pending = new Promise<void>(resolve => { release = resolve })
+  await installed.route('**/rest/v1/circle_pairs*', async route => {
+    if (route.request().serviceWorker()) await pending
+    await route.continue()
+  })
+  await browser.getByRole('button', { name: 'Pay S$18,400' }).click()
+  await expect.poll(() => screen(browser)).toContain('Payment stopped')
+  await browser.keyboard.press('Tab')
+  await browser.keyboard.press('Tab')
+  await browser.keyboard.press('Enter')
+  await senior.getByRole('button', { name: 'Stop sharing' }).click()
+  await senior.getByRole('button', { name: 'Agree and invite' }).click()
+  await expect(senior.getByText(/Waiting for/)).toBeVisible()
+  await page.reload()
+  await page.getByRole('button', { name: 'Agree and accept' }).tap()
+  await expect(page.getByText(/Sharing is on/)).toBeVisible()
+  await senior.reload()
+  await expect(senior.getByText(/Sharing is on/)).toBeVisible()
+  release()
+  await expect.poll(() => screen(browser)).toContain('No alert sent')
+  await page.reload()
+  await expect(page.getByText(/Sharing is on/)).toBeVisible()
+  await expect(page.getByRole('button', { name: 'I’ve seen this' })).toHaveCount(0)
+  expect(requests).toEqual([])
+  await senior.getByRole('button', { name: 'Stop sharing' }).click()
+  await expect(senior.getByText(/No trusted contact/)).toBeVisible()
+})
+
 async function screen(page: Page) {
-  const cdp = await page.context().newCDPSession(page)
-  try {
-    const { nodes } = await cdp.send('Accessibility.getFullAXTree')
-    return nodes.filter(n => !n.ignored).map(n => n.name?.value).join(' ')
-  } finally {
-    await cdp.detach()
-  }
+  return (await controls(page)).map(n => n.name).join(' ')
 }
 
 test('only the discarded native transfer alerts once; a contact seeing it cannot release money', async ({ installed, page, demo }) => {
@@ -42,6 +78,18 @@ test('only the discarded native transfer alerts once; a contact seeing it cannot
   await browser.keyboard.press('Tab')
   await browser.keyboard.press('Enter')
   await expect.poll(() => screen(browser)).toContain('Sent by email')
+  await expect.poll(() => screen(browser)).toContain('I’ve been scammed')
+  await expect.poll(() => screen(browser)).toContain('Open Trusted Circle')
+  await browser.keyboard.press('Tab') // Close
+  await browser.keyboard.press('Tab') // Recovery
+  const [guide] = await Promise.all([installed.waitForEvent('page'), browser.keyboard.press('Enter')])
+  await expect(guide.getByRole('heading', { name: 'What happened?' })).toBeVisible()
+  await guide.close()
+  await browser.bringToFront()
+  await browser.keyboard.press('Tab')
+  const [circle] = await Promise.all([installed.waitForEvent('page'), browser.keyboard.press('Enter')])
+  await expect(circle.getByRole('button', { name: 'Ask for a call' })).toBeVisible()
+  await circle.close()
   expect(traffic).toHaveLength(1)
   expect(Object.keys(JSON.parse(traffic[0]!)).sort()).toEqual(['incident', 'kind', 'pairing', 'retry'])
   expect(traffic.join('')).not.toMatch(/private|2026984|18400|Kampong|review/i)
@@ -50,6 +98,7 @@ test('only the discarded native transfer alerts once; a contact seeing it cannot
   await expect(page.locator('main')).not.toContainText(/PRIVATE|2026984|18,400|Kampong/)
   await acknowledgeInCompanion(page)
   await senior.reload()
+  await expect(senior.getByText(/Signing out.*automatic alerts from this extension/)).toBeVisible()
   await expect(senior.getByRole('status', { name: 'Payment stopped' })).toContainText('Acknowledged')
   await browser.keyboard.press('Escape')
   await browser.keyboard.press('Enter')
@@ -157,7 +206,8 @@ test('unclear relationship stays private; after removal even a confirmed cancell
   await expect.poll(() => screen(other)).toContain('I can’t check this payment')
   await other.keyboard.press('Escape')
   await other.getByRole('button', { name: 'Pay S$18,400' }).click()
-  await expect(other.getByRole('heading', { name: 'Payment complete' })).toBeVisible()
+  await expect.poll(() => screen(other)).toContain('Check before paying')
+  expect(await (await fetch(`${demo}/api/ledger`)).json()).toMatchObject({ requestCount: 0, debitCount: 0 })
   await page.getByRole('button', { name: 'Refresh' }).tap()
   await expect(page.getByRole('button', { name: 'I’ve seen this' })).toHaveCount(0)
   await page.getByRole('button', { name: 'Stop sharing' }).tap()

@@ -36,6 +36,7 @@ export function watchJourneys() {
         projectRef: offer.item === 'appliances' ? offer.projectRef : undefined,
       }).catch(() => false);
       if (!current || Date.now() >= expires) stop();
+      return !scope.signal.aborted;
     }
     window.addEventListener('focus', refresh, { signal: scope.signal });
     document.addEventListener('visibilitychange', refresh, { signal: scope.signal });
@@ -58,18 +59,19 @@ export function watchJourneys() {
       close?.();
       close = undefined;
       if (!next) return;
-      close = clarify(language, next.subject, offer.amountSgd, answer => {
+      close = clarify(language, next.subject, offer.amountSgd, async answer => {
+        if (answer === 'dismissed' || !await refresh()) return 'quiet';
         // Re-read the actual action before applying any relationship.
         const current = questionFor(offer);
         if (Date.now() >= expires || current?.button !== next.button || current.recipient !== next.recipient)
           return 'quiet';
         switch (answer) {
-          case 'dismissed':
           case 'separate': return 'quiet'; // No other local finding. Disclosure checks run independently.
           case 'change': return 'ask';
           case 'refund':
           case 'unsure': return answer;
-          case 'linked': return current.subject === 'bicycle' ? 'reversal' : 'different-company';
+          case 'linked': return current.subject === 'bicycle' ? 'reversal' :
+            context.corrected ? 'corrected-company' : 'different-company';
         }
       });
     }

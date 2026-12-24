@@ -1,19 +1,43 @@
-import css from '../disclosure/warning.css?inline';
-import icon from '../assets/icon.svg?inline';
+import { element, explanation, warningDialog } from '../dialog';
 import type { Language } from '../language';
 import { deliveryText } from '@lion/circle/summary';
 import type { Reference } from './bill';
-
-function element<K extends keyof HTMLElementTagNameMap>(tag: K, text?: string) {
-  const node = document.createElement(tag);
-  if (text) node.textContent = text;
-  return node;
-}
 
 interface Comparison {
   expected: string;
   corrected: boolean;
   language: Language;
+}
+
+// The original click has already been spent. This dialog can only return
+// to the review. A later native Pay gets its own fresh assessment.
+export function checkBeforePaying(language: Language, acknowledge: () => void) {
+  const zh = language === 'zh-Hans';
+  const { dialog, title, advice, close, show } = warningDialog(language);
+  title.textContent = zh ? '付款前请先核实' : 'Check before paying';
+  title.autofocus = true;
+  advice.textContent = zh
+    ? '我无法核对这张账单，款项可能会付给错误的公司。请使用原合约或订单上的电话核实。'
+    : 'I can’t match this bill, so you may pay the wrong company. Call the number on the original contract or order.';
+  const leave = element('button', zh ? '离开付款页面' : 'Leave payment');
+  leave.className = 'primary';
+  leave.onclick = event => { if (event.isTrusted) location.replace('about:blank'); };
+  const label = element('label', zh ? '我已自行核实收款公司。' : 'I checked the recipient independently.');
+  const checked = element('input');
+  checked.type = 'checkbox';
+  label.prepend(checked);
+  const back = element('button', zh ? '返回核对，需重新按付款' : 'Back to review — press Pay again to send');
+  back.disabled = true;
+  checked.onchange = event => { if (event.isTrusted) back.disabled = !checked.checked; };
+  back.onclick = event => {
+    if (!event.isTrusted || !dialog.open || !checked.checked) return;
+    acknowledge();
+    close();
+  };
+  dialog.oncancel = close;
+  dialog.append(leave, label, back);
+  show(true);
+  return close;
 }
 
 export function showIncomplete(language: Language) {
@@ -72,26 +96,10 @@ export function showUncertain(competing = false) {
 
 function render(language: Language, outcome: string, next: string, comparison?: string, notice?: Promise<string | void>) {
   const zh = language === 'zh-Hans';
-  const host = document.createElement('div');
-  const root = host.attachShadow({ mode: 'closed' });
-  const sheet = new CSSStyleSheet();
-  sheet.replaceSync(css);
-  root.adoptedStyleSheets = [sheet];
-  const dialog = document.createElement('dialog');
-  dialog.lang = language;
-  const brand = element('header', 'L.I.O.N.');
-  const logo = element('img');
-  logo.src = icon;
-  logo.alt = '';
-  brand.prepend(logo);
-  const title = element('h2', outcome);
-  title.id = 'outcome';
-  title.tabIndex = -1;
+  const { dialog, title, advice, show, close } = warningDialog(language);
+  title.textContent = outcome;
   title.autofocus = true;
-  dialog.setAttribute('aria-labelledby', title.id);
-  const advice = element('p', next);
-  advice.id = 'advice';
-  dialog.setAttribute('aria-describedby', advice.id);
+  advice.textContent = next;
   const leave = element('button', zh ? '离开付款页面' : 'Leave payment');
   leave.className = 'primary';
   leave.onclick = event => {
@@ -99,43 +107,35 @@ function render(language: Language, outcome: string, next: string, comparison?: 
   };
   const secondary = element('div');
   const dismiss = element('button', zh ? '关闭' : 'Close');
-  function close() {
-    dialog.close();
-    host.remove();
-  }
   dialog.oncancel = close;
   dialog.onkeydown = event => {
     if (event.key === 'Escape') close();
   };
   dismiss.onclick = close;
-  dialog.append(brand, title, advice, leave, secondary);
+  dialog.append(leave, secondary);
   if (comparison) {
     dialog.setAttribute('role', 'alertdialog');
     dialog.setAttribute('aria-modal', 'true');
-    const why = element('button', zh ? '为什么？' : 'Why?');
-    const reason = element('p', comparison);
+    const { why, reason } = explanation(zh ? '为什么？' : 'Why?', comparison);
     const status = element('span');
     status.setAttribute('role', 'status');
     reason.append(status);
+    for (const action of ['recovery', 'circle'] as const) {
+      const help = element('button', action === 'recovery' ? (zh ? '我被骗了' : 'I’ve been scammed') :
+        (zh ? '打开信任圈' : 'Open Trusted Circle'));
+      help.onclick = event => {
+        if (!event.isTrusted || !dialog.open || reason.hidden) return;
+        void chrome.runtime.sendMessage({ type: 'lion:payment-help', action }).catch(() => {});
+      };
+      reason.append(help);
+    }
     void notice?.catch(() => deliveryText('unknown', zh)).then(text => {
       if (text) status.append(element('br'), text);
     });
-    reason.id = 'reason';
-    reason.hidden = true;
-    why.setAttribute('aria-controls', reason.id);
-    why.setAttribute('aria-expanded', 'false');
-    why.onclick = () => {
-      reason.hidden = !reason.hidden;
-      why.setAttribute('aria-expanded', String(!reason.hidden));
-      if (!reason.hidden) reason.scrollIntoView({ block: 'nearest' });
-    };
     secondary.append(why);
     dialog.append(reason);
   }
   secondary.append(dismiss);
-  root.append(dialog);
-  document.documentElement.append(host);
-  if (comparison) dialog.showModal();
-  else dialog.show();
+  show(!!comparison);
   return close;
 }

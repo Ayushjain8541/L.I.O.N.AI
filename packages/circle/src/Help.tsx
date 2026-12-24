@@ -1,12 +1,8 @@
 import { useState } from 'react'
-import type { Circle } from '@lion/circle'
+import { ReceiptTime, type Participant } from './Participant'
 import { acknowledge, requestHelp, type Receipt } from '@lion/circle/requests'
 
-interface Props {
-  circle: Circle
-  pairing: string
-  senior: boolean
-  zh: boolean
+interface Props extends Participant {
   initial?: Receipt
 }
 
@@ -52,7 +48,6 @@ export function Help({ circle, pairing, senior, zh, initial }: Props) {
     acknowledge: '我已看到',
     failed: '无法确认是否发送成功。请直接致电，或刷新查看分享状态。',
     acknowledgementFailed: '无法确认对方是否收到回执。请直接致电，或刷新查看分享状态。',
-    zone: '新加坡时间',
   } : {
     title: 'Help request',
     message: 'I’m unsure what to do online. Please call me.',
@@ -69,18 +64,13 @@ export function Help({ circle, pairing, senior, zh, initial }: Props) {
     acknowledge: 'I’ve seen this',
     failed: 'Couldn’t confirm delivery. Call directly or refresh to check sharing.',
     acknowledgementFailed: 'Couldn’t confirm acknowledgement. Call directly or refresh to check sharing.',
-    zone: 'SGT',
   }
   const action = (
     <button className="circle-primary" disabled={pending} onClick={submit}>
       {senior ? (failed ? text.retry : text.ask) : text.acknowledge}
     </button>
   )
-  const sent = receipt && <time dateTime={receipt.sent_at}>
-    {new Date(receipt.sent_at).toLocaleString(zh ? 'zh-SG' : 'en-SG', {
-      timeZone: 'Asia/Singapore', dateStyle: 'medium', timeStyle: 'short',
-    })} {text.zone}
-  </time>
+  const sent = receipt && <ReceiptTime at={receipt.sent_at} zh={zh} />
 
   function status() {
     if (pending) return text.sending

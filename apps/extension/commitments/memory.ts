@@ -1,5 +1,6 @@
 import { controls, db, memoryControl } from '../memory';
 import { disclosures, routines } from '../routines/memory';
+import { cancellations } from '../payments/history';
 import { isCompanyUen, isSimulator, type Deposit } from './deposit';
 export { clearMemory, memoryControl, setMemoryEnabled } from '../memory';
 
@@ -24,12 +25,14 @@ export interface Commitment extends Instalment {
 const commitments = db.table<Commitment, [string, string]>('commitments');
 
 export function readMemory() {
-  return db.transaction('rw', [commitments, controls, disclosures, routines], async () => {
-    const { enabled } = await memoryControl();
+  return db.transaction('rw', [commitments, controls, disclosures, routines, cancellations], async () => {
+    const { enabled, savePayments } = await memoryControl();
     await commitments.where('expiresAt').belowOrEqual(Date.now()).delete();
     await disclosures.where('expiresAt').belowOrEqual(Date.now()).delete();
     await routines.where('expiresAt').belowOrEqual(Date.now()).delete();
+    await cancellations.where('expiresAt').belowOrEqual(Date.now()).delete();
     return {
+      savePayments, cancellations: enabled ? await cancellations.orderBy('expiresAt').reverse().toArray() : [],
       enabled, entries: enabled ? await commitments.toArray() : [],
       history: enabled ? await disclosures.orderBy('expiresAt').reverse().toArray() : [],
       routines: enabled ? await routines.toArray() : [],

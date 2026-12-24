@@ -12,4 +12,6 @@ Read [protection](../../../docs/product/protection.md), [local memory](../../../
 
 ## Local verification
 
+Confirming or forgetting a routine invalidates open monitors for that exact origin after the write. The next edit must compare the newly saved scope.
+
 After [Chrome setup](../../../README.md#run-the-chrome-extension), run `pnpm --filter @lion/extension test tests/disclosure.spec.ts` and `pnpm --filter @lion/extension typecheck`. The installed extension uses isolated profiles and a local simulated shop. Its server counts POSTs and discards bodies. The tests cover changed requests, quiet repeats, privacy controls, direct submission bypass, English and Simplified Chinese, keyboard use and zoom. No credentials or external service configuration are required.

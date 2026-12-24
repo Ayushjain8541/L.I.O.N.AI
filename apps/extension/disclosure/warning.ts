@@ -1,14 +1,7 @@
-import icon from '../assets/icon.svg?inline';
-import css from './warning.css?inline';
+import { element, explanation, warningDialog } from '../dialog';
 import type { Language } from '../language';
 import { warningText } from './copy';
 import type { Concern } from './observe';
-
-function element<K extends keyof HTMLElementTagNameMap>(tag: K, text?: string) {
-  const node = document.createElement(tag);
-  if (text) node.textContent = text;
-  return node;
-}
 
 interface Pause {
   discard(): void;
@@ -34,25 +27,9 @@ export function showWarning(concern: Concern | 'unknown', pause?: Pause) {
 
 function render(language: Language, concern: Concern | 'unknown', close: () => void, pause?: Pause) {
   const copy = warningText(language, concern, !!pause);
-  const host = element('div');
-  const root = host.attachShadow({ mode: 'closed' });
-  const sheet = new CSSStyleSheet();
-  sheet.replaceSync(css);
-  root.adoptedStyleSheets = [sheet];
-
-  const dialog = element('dialog');
-  dialog.lang = language;
-  const brand = element('header', 'L.I.O.N.');
-  const logo = element('img');
-  logo.src = icon;
-  logo.alt = '';
-  brand.prepend(logo);
-  const title = element('h2', copy.title);
-  title.id = 'title';
-  const advice = element('p', copy.advice);
-  advice.id = 'advice';
-  dialog.setAttribute('aria-labelledby', title.id);
-  dialog.setAttribute('aria-describedby', advice.id);
+  const { dialog, title, advice, show, close: remove } = warningDialog(language);
+  title.textContent = copy.title;
+  advice.textContent = copy.advice;
 
   const leave = element('button', copy.leave);
   leave.autofocus = true;
@@ -61,17 +38,7 @@ function render(language: Language, concern: Concern | 'unknown', close: () => v
     if (event.isTrusted) location.replace('about:blank');
   };
   const secondary = element('div');
-  const why = element('button', copy.why);
-  const reason = element('p', copy.reason);
-  reason.id = 'reason';
-  reason.hidden = true;
-  why.setAttribute('aria-controls', reason.id);
-  why.setAttribute('aria-expanded', 'false');
-  why.onclick = () => {
-    reason.hidden = !reason.hidden;
-    why.setAttribute('aria-expanded', String(!reason.hidden));
-    if (!reason.hidden) reason.scrollIntoView({ block: 'nearest' });
-  };
+  const { why, reason } = explanation(copy.why, copy.reason);
   const dismiss = element('button', copy.dismiss);
   dismiss.onclick = close;
   secondary.append(why, dismiss);
@@ -79,9 +46,7 @@ function render(language: Language, concern: Concern | 'unknown', close: () => v
   dialog.onkeydown = (event) => {
     if (event.key === 'Escape') close();
   };
-  dialog.append(brand, title, advice, leave, secondary, reason);
-  root.append(dialog);
-  document.documentElement.append(host);
+  dialog.append(leave, secondary, reason);
   if (pause) {
     const options = element('details');
     const label = element('label', copy.acknowledge);
@@ -102,10 +67,7 @@ function render(language: Language, concern: Concern | 'unknown', close: () => v
     dialog.append(options);
     dialog.setAttribute('role', 'alertdialog');
     dialog.setAttribute('aria-modal', 'true');
-    dialog.showModal();
-  } else dialog.show();
-  return () => {
-    dialog.close();
-    host.remove();
-  };
+  }
+  show(!!pause);
+  return remove;
 }

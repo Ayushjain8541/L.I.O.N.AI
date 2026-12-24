@@ -11,6 +11,8 @@ Read the [extension guide](../CONTEXT.md), [protection rules](../../../docs/prod
 
 ## Limits and checks
 
+The pause compares the resolved action again immediately before release, including relative paths affected by a document base or history change. Keep the effective URL inside that pause only. No path, query or private value belongs in a disclosure record.
+
 This covers cancellable native HTTP(S) submissions in the permitted top document. Pages can read input as it is entered, send their own requests, or bypass `submit` via `form.submit()`. A `formdata` event without a corresponding release can justify uncertainty; it supplies no proof of delivery. Never read its payload. An immediate navigation can hide guidance.
 
 From the repository root, run `pnpm --filter @lion/extension typecheck` and `pnpm --filter @lion/extension test tests/disclosure.spec.ts` after [Chrome setup](../../../README.md#run-the-chrome-extension). Each test uses an isolated installed extension and a loopback server on an ephemeral port. The server counts submission paths and discards request bodies. Check the Chrome accessibility tree, keyboard, both languages, 200% zoom, permission changes, duplicate events and actual request counts.

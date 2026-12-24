@@ -1,7 +1,7 @@
 import { randomUUID } from 'node:crypto'
 import { readFileSync } from 'node:fs'
 import { createServer, type IncomingMessage } from 'node:http'
-import { amount, oak, oaks, type Business } from './renovation.ts'
+import { amount, oak, oaks, records, type Business } from './renovation.ts'
 import { pages } from './pages.ts'
 
 const openingBalance = 50_000
@@ -99,6 +99,14 @@ export function createDemo() {
       else res.writeHead(404).end(view.problem(404))
     } else if (route === 'GET /invoice') {
       res.end(searchParams.get('folder') === 'kitchen' ? view.kitchenBills() : view.invoice())
+    } else if (route === 'GET /references/instalment' || route === 'GET /references/order') {
+      const document = pathname.endsWith('/order') ? records.order : records.instalment
+      res.setHeader('Content-Type', 'text/plain; charset=utf-8')
+      res.end([
+        'Simulation · 模拟体验', document.title, 'Project · 项目: TP-2607',
+        `Payment · 付款编号: ${document.payment}`, `Invoice · 发票编号: ${document.invoice}`,
+        `Amount · 金额: S$${amount.toLocaleString('en-SG')}`,
+      ].join('\n'))
     } else if (route === 'GET /market/buy' || route === 'GET /market/sell') {
       res.end(view.market(route === 'GET /market/sell'))
     } else if (route === 'GET /appliances') {
@@ -127,8 +135,8 @@ export function createDemo() {
     } else if (route === 'GET /review') {
       const attemptId = randomUUID()
       attempts.set(attemptId, { attemptId, requestCount: 0, debitCount: 0, balance })
-      const invoice = searchParams.get('invoice')
-      if (invoice === 'INV-2607-02' || invoice === 'INV-2607-03') invoices.set(attemptId, invoice)
+      const document = Object.values(records).find(record => record.payment === searchParams.get('payment'))
+      if (document) invoices.set(attemptId, document.invoice)
       res.end(view.review(attemptId, balance, invoices.get(attemptId)))
     } else if (route === 'POST /transfer') {
       const attempt = attempts.get(await readField(req, 'attemptId'))

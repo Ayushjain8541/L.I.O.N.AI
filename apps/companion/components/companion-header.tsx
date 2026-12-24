@@ -7,6 +7,11 @@ import { Button } from "@/components/ui/button";
 
 export type Language = "en" | "zh-Hans";
 
+export function preferredLanguage(): Language {
+  if (location.hash === "#en" || location.hash === "#zh-Hans") return location.hash === "#en" ? "en" : "zh-Hans";
+  return /^zh(?:-|$)/i.test(navigator.language) ? "zh-Hans" : "en";
+}
+
 export function CompanionHeader({
   language,
   onChange,

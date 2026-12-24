@@ -1,6 +1,7 @@
 import { ChevronDown, ExternalLink, Phone } from "lucide-react";
 import { Button, buttonVariants } from "@/components/ui/button";
-import { bankDirectory, contactsCurrent, hotlines, sources } from "./singapore";
+import { useEffect, useState, type MouseEvent } from "react";
+import { bankDirectory, contactsCurrent, hotlines, reviewExpires, sources } from "./singapore";
 import { OfficialLink, ReviewDate } from "./follow-up";
 import type { Copy } from "./copy";
 
@@ -8,7 +9,32 @@ export function Contacts({ text, step }: { text: Copy; step: "bank" | "device" |
   const helpline = step === "unsure";
   const source = helpline ? sources.helpline : bankDirectory;
   const label = helpline ? text.helpline : text.directory;
-  if (!contactsCurrent()) {
+  const [current, setCurrent] = useState(contactsCurrent);
+  useEffect(() => {
+    let timer: number;
+    function refresh() {
+      clearTimeout(timer);
+      const valid = contactsCurrent();
+      setCurrent(valid);
+      if (valid) timer = window.setTimeout(refresh, Math.min(86_400_000, reviewExpires - Date.now()));
+    }
+    refresh();
+    window.addEventListener("focus", refresh);
+    window.addEventListener("pageshow", refresh);
+    document.addEventListener("visibilitychange", refresh);
+    return () => {
+      clearTimeout(timer);
+      window.removeEventListener("focus", refresh);
+      window.removeEventListener("pageshow", refresh);
+      document.removeEventListener("visibilitychange", refresh);
+    };
+  }, []);
+  function checkDial(event: MouseEvent) {
+    if (contactsCurrent()) return;
+    event.preventDefault();
+    setCurrent(false);
+  }
+  if (!current) {
     return (
       <>
         <p className="mt-4">{text.unavailable}</p>
@@ -23,7 +49,7 @@ export function Contacts({ text, step }: { text: Copy; step: "bank" | "device" |
     <>
       {helpline ? (
         <Button asChild className="mt-6 min-h-16 w-full text-xl">
-          <a href="tel:1799"><Phone aria-hidden /> {text.call} 1799</a>
+          <a href="tel:1799" onClick={checkDial}><Phone aria-hidden /> {text.call} 1799</a>
         </Button>
       ) : (
         <details className="group mt-6">
@@ -41,6 +67,7 @@ export function Contacts({ text, step }: { text: Copy; step: "bank" | "device" |
                   </div>
                 ) : (
                   <a
+                    onClick={checkDial}
                     href={`tel:${number.replaceAll(" ", "")}`}
                     className="flex min-h-16 flex-wrap items-center justify-between gap-x-4 py-3 font-semibold hover:bg-accent"
                   >

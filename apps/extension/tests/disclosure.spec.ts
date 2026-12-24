@@ -1,6 +1,6 @@
 import { createServer } from 'node:http';
 import type { Page } from '@playwright/test';
-import { expect, grantSite, openPopup, test as chromeTest } from './chrome';
+import { expect, grantSite, openPopup, screen as controls, test as chromeTest } from './chrome';
 import { openMemory } from './renovation';
 
 const delivery = `<form method="post" action="/send">
@@ -46,23 +46,6 @@ const test = chromeTest.extend<{
     }
   },
 });
-
-// Read Chrome's accessibility tree as a screen reader would, including
-// controls that the host page cannot access inside the extension's shadow.
-async function controls(page: Page) {
-  const session = await page.context().newCDPSession(page);
-  try {
-    const { nodes } = await session.send('Accessibility.getFullAXTree');
-    return nodes.filter((node) => !node.ignored).map((node) => ({
-      role: node.role?.value,
-      name: node.name?.value,
-      focused: node.properties?.some((p) => p.name === 'focused' && p.value.value),
-      disabled: node.properties?.some((p) => p.name === 'disabled' && p.value.value),
-    }));
-  } finally {
-    await session.detach();
-  }
-}
 
 async function tabTo(page: Page, name: string) {
   for (let i = 0; i < 7; i++) {
@@ -190,6 +173,22 @@ test('protection requires a current grant; an ordinary code stays quiet until th
   await expect.poll(() => shop.posts).toEqual(['/send', '/send', '/send']);
 });
 
+test('changing the document base invalidates an acknowledged relative destination', async ({ shop }) => {
+  const page = await shop.open(delivery.replace('/send', 'send').replace('<button>', `${banking}<button>`));
+  await grantSite(page);
+  await page.getByRole('button', { name: 'Update delivery' }).click();
+  await tabTo(page, 'Other options');
+  await page.keyboard.press('Enter');
+  await tabTo(page, 'I understand the risk of sharing these details');
+  await page.keyboard.press('Space');
+  await tabTo(page, 'Continue anyway');
+  await page.evaluate(() => document.head.insertAdjacentHTML('afterbegin', '<base href="/different/">'));
+  await page.keyboard.press('Enter');
+  await expect.poll(async () => (await controls(page)).filter(c => /dialog/.test(c.role)))
+    .toMatchObject([{ role: 'dialog', name: /banking password/i }]);
+  expect(shop.posts).toEqual([]);
+});
+
 test('the page cannot reuse a pause after changing the destination', async ({ shop }) => {
   const page = await shop.open(delivery.replace('<button>', `${banking}<button>`));
   await grantSite(page);
@@ -313,6 +312,19 @@ async function rememberDelivery(page: Page) {
   await page.keyboard.press('Enter');
   await expect.poll(async () => (await controls(page)).some(c => c.role === 'dialog')).toBe(false);
 }
+
+test('a replacement routine retires the previous confirmation in another open tab', async ({ shop, installed }) => {
+  const page = await shop.open(delivery);
+  await grantSite(page);
+  await rememberDelivery(page);
+  const second = await installed.newPage();
+  await second.goto(page.url());
+  await second.locator('form').evaluate(form => form.insertAdjacentHTML('beforeend', '<label>Phone<input type="tel"></label>'));
+  await rememberDelivery(second);
+  await page.bringToFront();
+  await page.getByLabel('Address').fill('New street');
+  await expect.poll(async () => (await controls(page)).some(c => c.name === 'Yes, remember')).toBe(true);
+});
 
 test('only confirmation quiets the same delivery routine on a later visit, with no investigation traffic', async ({ shop, installed }) => {
   const page = await shop.open(delivery);

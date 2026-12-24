@@ -1,15 +1,8 @@
-import icon from '../assets/icon.svg?inline';
-import css from '../disclosure/warning.css?inline';
+import { element, warningDialog } from '../dialog';
 import type { Language } from '../language';
 
-function element<K extends keyof HTMLElementTagNameMap>(tag: K, text?: string) {
-  const node = document.createElement(tag);
-  if (text) node.textContent = text;
-  return node;
-}
-
 export type Answer = 'linked' | 'separate' | 'refund' | 'unsure' | 'change' | 'dismissed';
-export type Guidance = 'ask' | 'quiet' | 'refund' | 'unsure' | 'reversal' | 'different-company';
+export type Guidance = 'ask' | 'quiet' | 'refund' | 'unsure' | 'reversal' | 'different-company' | 'corrected-company' | 'order-mismatch';
 
 // Only extension policy supplies the decision. No free text, page handler,
 // model response or payment callback enters the dialog.
@@ -17,37 +10,15 @@ export function clarify(
   language: Language,
   subject: 'bicycle' | 'renovation',
   amountSgd: number,
-  assess: (answer: Answer) => Guidance,
+  assess: (answer: Answer) => Guidance | Promise<Guidance>,
 ) {
   const t = (en: string, zh: string) => language === 'zh-Hans' ? zh : en;
   const renovation = subject === 'renovation';
-  const host = element('div');
-  const root = host.attachShadow({ mode: 'closed' });
-  const sheet = new CSSStyleSheet();
-  sheet.replaceSync(`${css}
+  const { dialog, brand, title: heading, advice: explanation, show, close } = warningDialog(language, `
     button { border: 2px solid #7a9a8d; margin: 4px 0 }
     button:hover { background: #eaf4ed }
   `);
-  root.adoptedStyleSheets = [sheet];
-  const dialog = element('dialog');
-  dialog.lang = language;
-  dialog.setAttribute('aria-labelledby', 'title');
-  dialog.setAttribute('aria-describedby', 'explanation');
-  const brand = element('header', 'L.I.O.N.');
-  const logo = element('img');
-  logo.src = icon;
-  logo.alt = '';
-  brand.prepend(logo);
-  const heading = element('h2');
-  heading.id = 'title';
-  heading.tabIndex = -1;
   heading.autofocus = true;
-  const explanation = element('p');
-  explanation.id = 'explanation';
-  function close() {
-    dialog.close();
-    host.remove();
-  }
   function choice(label: string, act: () => void, primary = false) {
     const button = element('button', label);
     if (primary) button.className = 'primary';
@@ -57,20 +28,29 @@ export function clarify(
     dialog.append(button);
   }
   const amount = `S$${amountSgd.toLocaleString('en-SG')}`;
-  function reply(answer: Answer) {
-    render(assess(answer));
+  let revision = 0;
+  async function reply(answer: Answer) {
+    const request = ++revision;
+    const view = await assess(answer);
+    if (dialog.open && revision === request) render(view);
   }
   function render(view: Guidance) {
     if (view === 'quiet') return close();
     dialog.replaceChildren(brand, heading, explanation);
-    if (view === 'reversal' || view === 'different-company' || view === 'unsure') {
-      if (view === 'unsure') {
+    if (view !== 'ask' && view !== 'refund') {
+      if (view === 'order-mismatch') {
+        heading.textContent = t('I can’t match this payment to your order', '我无法确认这笔付款与您的订单相符');
+        explanation.textContent = t('Check the invoice and seller using your original appliance order.',
+          '请用原电器订单核对发票和收款公司。');
+      } else if (view === 'unsure') {
         heading.textContent = t('I can’t tell what this transfer is for', '我无法确定这笔转账的用途');
         explanation.textContent = renovation
           ? t('Ask someone you trust to compare the order with your original contract.', '请您信任的人一起核对电器订单和原装修合约。')
           : t('Before paying, ask someone you trust to check the original chat with you.', '付款前，请您信任的人一起核对原来的聊天记录。');
-      } else if (view === 'different-company') {
-        heading.textContent = t(`${amount} would go to a different company from the one you paid before`, `${amount} 的收款公司与定金收款公司不同`);
+      } else if (view === 'different-company' || view === 'corrected-company') {
+        heading.textContent = view === 'corrected-company'
+          ? t(`${amount} would go to a different company from the one you confirmed`, `${amount} 的收款公司与您确认的公司不同`)
+          : t(`${amount} would go to a different company from the one you paid before`, `${amount} 的收款公司与定金收款公司不同`);
         explanation.textContent = t('Call your contractor using the number on your original contract.',
           '请拨打原合约上的电话号码，向装修承包商核实。');
       } else {
@@ -105,8 +85,6 @@ export function clarify(
     close();
   };
   render('ask');
-  root.append(dialog);
-  document.documentElement.append(host);
-  dialog.showModal();
+  show(true);
   return close;
 }

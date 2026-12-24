@@ -13,6 +13,7 @@ interface Props {
   language: 'en' | 'zh-Hans'
   // Only the extension invites. The companion shows received invitations.
   companionOrigin?: string
+  onPairing?: (id?: string) => Promise<void>
   pushKey?: string
 }
 
@@ -42,36 +43,35 @@ function Account({ membership, circle, companionOrigin, language, change, pushKe
   const { client } = circle
   const { outgoing, incoming, receipts } = membership
   const remove = (pair: Pair) => change(() => client.rpc('circle_revoke', { pairing: pair.id }))
-  const active = (pair: Pair) => (
-    <>
+  const active = (pair: Pair) => {
+    const senior = pair.senior_id === membership.user.id
+    const participant = { circle, pairing: pair.id, senior, zh }
+    const inbox = receipts?.filter(r => r.pair_id === pair.id)
+    return <>
       <h2>{zh ? '已开启分享' : 'Sharing is on'}</h2>
-      <p>{pair.senior_id === membership.user.id ? pair.contact_email : pair.senior_email}</p>
-      {receipts?.filter(r => r.pair_id === pair.id && r.kind !== 'manual').map(receipt => (
-        <Alert key={`${membership.revision}:${receipt.id}`} circle={circle} receipt={receipt}
-          senior={pair.senior_id === membership.user.id} zh={zh} />
+      <p>{senior ? pair.contact_email : pair.senior_email}</p>
+      {inbox?.filter(r => r.kind !== 'manual').map(receipt => (
+        <Alert key={`${membership.revision}:${receipt.id}`} {...participant} receipt={receipt} />
       ))}
-      {receipts && pair.senior_id === membership.user.id && (
-        <UrgentReport key={`urgent:${membership.revision}`} circle={circle} pairing={pair.id} zh={zh}
-          previous={receipts.some(r => r.pair_id === pair.id && r.kind === 'urgent')} refresh={() => change()} />
+      {inbox && senior && (
+        <UrgentReport key={`urgent:${membership.revision}`} {...participant}
+          previous={inbox.some(r => r.kind === 'urgent')} refresh={() => change()} />
       )}
-      {receipts ? (
-        <Help key={membership.revision} circle={circle} pairing={pair.id} zh={zh}
-          senior={pair.senior_id === membership.user.id}
-          initial={receipts.find(r => r.pair_id === pair.id && r.kind === 'manual')} />
+      {inbox ? (
+        <Help key={membership.revision} {...participant} initial={inbox.find(r => r.kind === 'manual')} />
       ) : <p role="alert">{zh
         ? '无法查看求助信息。请刷新或直接致电。'
         : 'Couldn’t check requests. Refresh or call directly.'}</p>}
       {(pushKey || circle.simulation) && pair.contact_id === membership.user.id && (
         <Notifications circle={circle} pairing={pair.id} pushKey={pushKey} zh={zh} />
       )}
-      <p>{zh ? '退出登录不会停止分享。' : 'Signing out leaves sharing on.'}</p>
       <button onClick={() => remove(pair)}>{zh ? '停止分享' : 'Stop sharing'}</button>
       <details>
         <summary>{zh ? '会分享什么？' : 'What is shared?'}</summary>
         <Terms zh={zh} />
       </details>
     </>
-  )
+  }
   if (companionOrigin) {
     if (outgoing?.accepted_at) return active(outgoing)
     if (outgoing) {
@@ -82,6 +82,8 @@ function Account({ membership, circle, companionOrigin, language, change, pushKe
           <p>{zh
             ? '目前没有分享。请致电对方，请他们在24小时内打开以下网址，用上述电邮登录。系统不会发送邀请电邮。'
             : 'Nothing is shared yet. Call them and ask them to sign in with that email here within 24 hours. No invitation email is sent.'}</p>
+          <p>{zh ? '对方接受后，请刷新以在本机开启自动提醒。' :
+            'After they accept, refresh here to start automatic alerts on this device.'}</p>
           <p><strong>{companionOrigin}/circle</strong></p>
           <button onClick={() => remove(outgoing)}>{zh ? '取消邀请' : 'Cancel invitation'}</button>
         </>
@@ -146,6 +148,10 @@ export function CirclePanel(props: Props) {
     try {
       if (operation && (await operation()).error) throw new Error('Change failed')
       const next = await loadCircle(circle)
+      if (request === latest.current && props.onPairing) {
+        const pair = next?.outgoing
+        await props.onPairing(pair?.accepted_at && pair.contact_id ? pair.id : undefined)
+      }
       const paired = next?.outgoing?.accepted_at || next?.incoming.some(pair => pair.accepted_at)
       const receipts = paired ? await loadRequests(circle).catch(() => null) : []
       if (request === latest.current) setMembership(next && { ...next, receipts, revision: request })
@@ -160,6 +166,7 @@ export function CirclePanel(props: Props) {
     void change()
     const { data } = circle.client.auth.onAuthStateChange(event => {
       if (event !== 'SIGNED_OUT') return
+      void props.onPairing?.()
       ++latest.current
       setMembership(null)
       setFailed(false)
@@ -195,6 +202,10 @@ export function CirclePanel(props: Props) {
           <div className="circle-account">
             {membership && <p>{membership.user.email}</p>}
             {!failed && <button onClick={() => change()}>{zh ? '刷新' : 'Refresh'}</button>}
+            <p>{companionOrigin
+              ? (zh ? '退出登录后，配对仍会保留，但此扩展程序会停止自动发送提醒，直到您重新登录。'
+                : 'Signing out keeps your pairing but stops automatic alerts from this extension until you sign back in.')
+              : (zh ? '退出登录后，配对仍会保留。' : 'Signing out keeps your pairing.')}</p>
             <button onClick={() => change(async () => {
               if (!circle.simulation && props.pushKey) await unsubscribeDevice().catch(() => {})
               return client.auth.signOut({ scope: 'local' })

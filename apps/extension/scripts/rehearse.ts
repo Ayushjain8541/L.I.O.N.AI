@@ -7,6 +7,7 @@ import { confirmDeposit } from '../tests/renovation.ts';
 
 // One run per launcher process. Never log URLs, request bodies or sessions.
 const traffic = { unexpected: 0, transfers: 0, investigations: 0, alerts: 0, simulatedEmails: 0 };
+const documentReads: string[] = [];
 
 export function launch() {
   return launchExtension('', {
@@ -33,6 +34,10 @@ export async function watchTraffic(browser: BrowserContext, bank: string, compan
   browser.on('request', request => {
     const url = new URL(request.url());
     if (/^https?:$/.test(url.protocol) && !allowed.has(url.origin)) traffic.unexpected++;
+    if (url.origin === bank && url.pathname.startsWith('/references/')) {
+      if (request.method() !== 'GET' || url.search) traffic.unexpected++;
+      documentReads.push(url.pathname);
+    }
     if (request.method() !== 'POST') return;
     if (url.href === `${bank}/transfer`) traffic.transfers++;
     if (url.href === `${companion}/api/investigate`) traffic.investigations++;
@@ -130,6 +135,7 @@ export async function run(judge: Page, senior: Page, contact: Page, bank: string
   mark('Identical bank review, matching deposit');
 
   const c = await start(judge, 'Reset & start C');
+  expect(documentReads).toEqual([]);
   await confirmDeposit(c);
   await c.getByRole('link', { name: 'Bank ledger' }).click();
   await c.getByRole('link', { name: 'Kitchen bills' }).click();
@@ -146,9 +152,12 @@ export async function run(judge: Page, senior: Page, contact: Page, bank: string
   expect(usage.inputTokens).toBeGreaterThan(0);
   expect(usage.outputTokens).toBeGreaterThan(0);
   expect(usage.estimatedMicroUsd).toBe(0);
+  await expect.poll(() => documentReads).toEqual(['/references/order']);
   await pay(c);
   await expect(c.getByRole('heading', { name: 'Payment complete' })).toBeVisible();
   await evidence(judge, 'C', 'Separate order');
+  expect(documentReads.slice(1).sort()).toEqual(['/references/instalment', '/references/order']);
+  console.log('C: agent selected the delivery note; Pay compared both public payment documents again.');
   await expect(metrics).toContainText('Appliance order × 1');
   await expect(metrics).toContainText(/HTTP time[1-9]\d* ms/);
   const http = await metrics.getByText(/^\d+ ms$/).innerText();

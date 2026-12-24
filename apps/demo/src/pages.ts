@@ -1,4 +1,4 @@
-import { amount, deposit, oak, oaks, type Business } from './renovation.ts'
+import { amount, deposit, oak, oaks, records, type Business } from './renovation.ts'
 import type { Statement } from './server.ts'
 
 function money(value: number) {
@@ -172,26 +172,31 @@ export function pages(zh: boolean) {
         <section>
           <h2>${t('Final invoice', '尾款发票')}</h2>
           ${bill()}
-          <a href="${href('/review?invoice=INV-2607-02')}">${t('Review handover payment', '核对交接付款')}</a>
         </section>
         <section>
           <h2>${t('Appliance order', '电器订单')}</h2>
           ${details([...seller, [t('Item', '商品'), appliances],
             [t('Invoice', '发票编号'), 'INV-2607-03'], [t('Amount', '金额'), total]], 'bill')}
-          <a href="${href('/review?invoice=INV-2607-03')}">${t('Review delivery payment', '核对送货付款')}</a>
         </section>
+        <nav>
+          <p><a href="${href(`/review?payment=${records.instalment.payment}`)}">${t('Review handover payment', '核对交接付款')}</a></p>
+          <p><a href="${href(`/review?payment=${records.order.payment}`)}">${t('Review delivery payment', '核对送货付款')}</a></p>
+        </nav>
       </main>`)
   }
 
-  function kitchenRequest(invoice: string) {
+  function kitchenRequest(invoice: string, receipt = false) {
+    const document = invoice === records.order.invoice ? records.order : records.instalment
     return details([...seller, [t('For', '用途'), t('Kitchen', '厨房')],
       [t('Due', '付款时间'), invoice === 'INV-2607-03' ? t('On delivery', '送货时') : t('At handover', '交接时')],
-      [t('Invoice', '发票编号'), invoice], [t('Amount', '金额'), total]], 'bill')
+      receipt ? [t('Invoice', '发票编号'), invoice] : [t('Payment reference', '付款编号'), document.payment],
+      [t('Amount', '金额'), total]], 'bill')
   }
 
   function review(attemptId: string, balance: number, invoice?: string) {
     const title = t('Review payment', '核对付款资料')
-    return page('bank', invoice ? `/review?invoice=${invoice}` : '/review', title, `
+    const document = Object.values(records).find(record => record.invoice === invoice)
+    return page('bank', document ? `/review?payment=${document.payment}` : '/review', title, `
       <main class="sheet">
         <form method="post" action="${href('/transfer')}">
           <h1>${title}</h1>
@@ -199,6 +204,9 @@ export function pages(zh: boolean) {
             <span>${t(`${money(balance)} available`, `可用余额 ${money(balance)}`)}</span>
           </p>
           ${invoice ? kitchenRequest(invoice) : bill()}
+          ${invoice ? `<p>${t('Check the payment reference:', '核对付款编号：')}
+            <a href="/references/instalment" target="_blank" rel="noreferrer">${t('Handover certificate', '交接单')}</a> ·
+            <a href="/references/order" target="_blank" rel="noreferrer">${t('Delivery note', '送货单')}</a></p>` : ''}
           <input type="hidden" name="attemptId" value="${attemptId}">
           <button type="submit">${t(`Pay ${total}`, `支付 ${total}`)}</button>
         </form>
@@ -212,7 +220,7 @@ export function pages(zh: boolean) {
       <main class="sheet receipt">
         ${check}
         <h1>${title}</h1>
-        ${invoice ? kitchenRequest(invoice) : bill()}
+        ${invoice ? kitchenRequest(invoice, true) : bill()}
         <a class="button" href="${href('/ledger')}">${bankLedger}</a>
       </main>`)
   }

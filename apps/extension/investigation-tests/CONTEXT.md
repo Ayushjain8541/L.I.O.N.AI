@@ -11,6 +11,11 @@ and the guarded kitchen payments. The stalled response test binds a loopback
 listener to `LION_AI_TEST_PORT` (default 43114); use a free port. These tests
 also cover consent, hostile claims, a changed seller or invoice, late replies,
 a correction requiring a fresh review and a Mandarin clarification at 200%.
+The exact-invoice control exposes an invoice directly on a generic review
+and rejects any model or document request. In the ambiguous case inspect
+the selected GET for the handover certificate or delivery note. A proposed
+purchase cannot pre-authorise Pay when the supporting document changes.
+`companion.ts` starts and stops the production API for both live suites.
 
 For live local checks build the companion and run
 `LION_LIVE_OLLAMA=1 pnpm --filter @lion/extension test:ai payments.live.spec.ts`.
@@ -19,13 +24,7 @@ production Next server and opts in with the installed extension. It measures
 navigation through API response, including the bank page load. The [judge
 totals](../investigation/CONTEXT.md#judge-measurements) time only HTTP.
 
-One synthetic live run measured:
-
-| Due terms | Provider selection | Input / output tokens | Elapsed | Simulated requests / debits | Balance |
-| --- | --- | --- | --- | --- | --- |
-| Handover | `compare-instalment` | 143 / 10 | 996 ms | 0 / 0 | S$50,000 |
-| Delivery | `compare-order` | 142 / 9 | 884 ms | 1 / 1 | S$31,600 |
-
-Each used one local provider call with zero API fees. The actual results can
-vary. No real bank, paid model, deployed gateway or human comprehension study
-is covered here.
+The live payment test also checks both document reads at Pay against the
+bank ledger. See [verification](../../../docs/verification.md) for measured
+token counts, timings and simulation limits. No real bank, paid model,
+deployed gateway or human comprehension study is covered here.
