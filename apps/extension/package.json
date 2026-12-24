@@ -1,0 +1,29 @@
+{
+  "name": "@lion/extension",
+  "private": true,
+  "version": "0.1.0",
+  "type": "module",
+  "scripts": {
+    "dev": "wxt",
+    "build": "wxt build",
+    "typecheck": "wxt prepare && tsc --noEmit",
+    "test": "pnpm build && playwright test"
+  },
+  "dependencies": {
+    "dexie": "^4.4.7",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1"
+  },
+  "devDependencies": {
+    "@playwright/test": "1.65.1",
+    "@types/chrome": "^0.3.10",
+    "@types/node": "^26.6.12",
+    "@types/react": "^19.3.4",
+    "@types/react-dom": "^19.3.0",
+    "@wxt-dev/auto-icons": "2.0.0",
+    "@wxt-dev/module-react": "^1.2.2",
+    "typescript": "~6.0.3",
+    "vite": "^8.4.6",
+    "wxt": "^0.21.5"
+  }
+}
