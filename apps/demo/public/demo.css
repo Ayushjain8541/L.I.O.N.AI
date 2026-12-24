@@ -149,6 +149,8 @@ dd { font-weight: 550; text-align: right }
   border-radius: .5rem;
   clip-path: polygon(0 12%, 100% 12%, 100% 19%, 50% 49%, 0 19%, 0 30%, 50% 61%, 100% 30%, 100% 88%, 0 88%);
 }
+.mail .sheet:not(.message) section { padding-top: 1.4rem; margin-top: 1.4rem; border-top: 1px solid var(--line) }
+.mail .sheet:not(.message) h2 { margin-bottom: .5rem }
 .message { max-width: 48rem; width: 92%; margin-top: 1.4rem; padding-block: 1.5rem }
 .message h1 { font-size: 1.7rem }
 .thread { font-size: 1rem; margin: .9rem 0; padding-block: .65rem; border-block: 1px solid var(--line); color: var(--muted) }

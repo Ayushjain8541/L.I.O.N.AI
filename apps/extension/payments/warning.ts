@@ -1,7 +1,7 @@
 import css from '../disclosure/warning.css?inline';
 import icon from '../assets/icon.svg?inline';
 import type { Language } from '../language';
-import type { Bill } from './bill';
+import type { Reference } from './bill';
 
 function element<K extends keyof HTMLElementTagNameMap>(tag: K, text?: string) {
   const node = document.createElement(tag);
@@ -31,7 +31,7 @@ export function showUnknown(language: Language) {
       'Call your bank to check the transfer before paying again.');
 }
 
-export function showStop(bill: Bill, { expected, corrected, language }: Comparison) {
+export function showStop(bill: Reference, { expected, corrected, language }: Comparison) {
   const zh = language === 'zh-Hans';
   const amount = `S$${bill.amountSgd.toLocaleString('en-SG')}`;
   return render(language,
