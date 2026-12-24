@@ -27,7 +27,10 @@ export function Recovery() {
   const text = copy[language];
 
   useEffect(() => {
-    if (/^zh(?:-|$)/i.test(navigator.language)) setLanguage("zh-Hans");
+    // Only the language choice travels from the checker, in a local fragment.
+    if (location.hash === "#zh-Hans" || (location.hash !== "#en" && /^zh(?:-|$)/i.test(navigator.language))) {
+      setLanguage("zh-Hans");
+    }
   }, []);
 
   useEffect(() => { document.title = text.title; }, [text]);
