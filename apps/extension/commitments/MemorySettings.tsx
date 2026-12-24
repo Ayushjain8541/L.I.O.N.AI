@@ -52,6 +52,12 @@ export function MemorySettings({ zh }: { zh: boolean }) {
   async function update(change: Promise<void>) {
     try {
       await change;
+      // Changing memory in the toolbar need not move focus on the page.
+      // Invite open reviews to recheck locally without sharing the change.
+      const url = ['*://localhost/*', '*://127.0.0.1/*'];
+      for (const tab of await chrome.tabs.query({ url }).catch(() => [])) {
+        if (tab.id != null) void chrome.tabs.sendMessage(tab.id, { type: 'lion:memory-changed' }).catch(() => {});
+      }
       setMemory(await readMemory());
       setEditing(undefined);
       setClearing(false);

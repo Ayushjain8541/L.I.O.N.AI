@@ -95,6 +95,14 @@ export function createDemo() {
       else res.writeHead(404).end(view.problem(404))
     } else if (route === 'GET /invoice') {
       res.end(view.invoice())
+    } else if (route === 'GET /market/buy' || route === 'GET /market/sell') {
+      res.end(view.market(route === 'GET /market/sell'))
+    } else if (route === 'GET /appliances') {
+      res.end(view.order())
+    } else if (req.method === 'GET' && (pathname === '/remit' || pathname === '/remit/appliances' || pathname === '/remit/kitchen')) {
+      res.end(view.remit(pathname))
+    } else if (route === 'POST /remit') {
+      res.end(view.remitted())
     } else if (route === 'POST /reset') {
       deposits.clear()
       attempts.clear()

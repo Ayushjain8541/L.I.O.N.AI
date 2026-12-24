@@ -4,6 +4,7 @@ import { guidanceService } from '../guidance';
 import { syncSites } from '../registration';
 import { getLanguage } from '../language';
 import { registerDeposits } from '../commitments/worker';
+import { registerClarifications } from '../clarification/worker';
 
 export default defineBackground(() => {
   const alarm = 'lion-public-guidance';
@@ -21,6 +22,7 @@ export default defineBackground(() => {
     return true;
   });
   registerDeposits();
+  registerClarifications();
   // Serialize Chrome's permission events so a quick revoke always wins.
   let pending = Promise.resolve();
   function sync(change?: chrome.permissions.Permissions) {
