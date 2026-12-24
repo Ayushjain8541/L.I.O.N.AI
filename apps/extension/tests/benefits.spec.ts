@@ -35,7 +35,7 @@ test('Ask warns about an SMS seeking bank details and offers the independent CDC
   expect(requests).toEqual([]);
 });
 
-test('secrecy instructions cannot negate a request for bank details in either language', async ({ installed }) => {
+test('secrecy instructions and lists cannot hide a request for bank details in either language', async ({ installed }) => {
   const popup = await visit(installed, 'https://mail.test/', '<h1>Inbox</h1>');
   await popup.clock.setFixedTime(new Date('2026-12-25T10:00:00Z'));
   await popup.getByRole('button', { name: 'Ask L.I.O.N.' }).click();
@@ -43,12 +43,19 @@ test('secrecy instructions cannot negate a request for bank details in either la
     'To claim CDC Vouchers enter your banking details and do not forward this SMS',
     '领取社理会邻里购物券请提供银行资料并请勿转发此短信',
     'Do not forward this SMS, provide your bank details to claim CDC Vouchers',
+    'To claim CDC Vouchers, provide your name, mobile number and bank details.',
+    '领取社理会邻里购物券，请提供姓名，手机号码和银行资料。',
+    'Do not forward this SMS, provide your name, address and banking details to claim CDC Vouchers.',
   ]) {
     await popup.getByRole('button', { name: 'Check an SMS' }).click();
     await popup.getByRole('textbox').fill(text);
     await popup.getByRole('button', { name: 'Check an SMS' }).click();
     await expect(popup.getByRole('alert')).toContainText(/lose money/i);
   }
+  await popup.getByRole('button', { name: 'Check an SMS' }).click();
+  await popup.getByRole('textbox').fill('To claim CDC Vouchers, never provide your name, mobile number or bank details.');
+  await popup.getByRole('button', { name: 'Check an SMS' }).click();
+  await expect(popup.getByRole('alert')).toContainText(/not enough information/i);
 });
 
 test('CDC mobile verification matches the claim stage only on the official service', async ({ installed }) => {

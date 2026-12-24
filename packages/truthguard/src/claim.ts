@@ -31,12 +31,18 @@ export function extractBenefit(message?: string, channel?: 'sms'): BenefitClaim 
   const bank = /bank(?:ing)? (?:account|details|information|credentials|login)|银行(?:账[户号]|资料|信息|详情)/i;
   const request = /\b(?:enter|provide|send|share|submit|key in|reply|verify|confirm|ask(?:s|ing)? for)\b|提供|填写|输入|提交|回复|发送/i;
   const warning = /\b(?:never|do not|don['’]t|will not)\b|绝不|不会|请勿|切勿/i;
-  // Negation belongs to a request, not an entire message. A separate
-  // instruction to keep quiet must not hide an affirmative banking request.
-  const asksForBank = text.split(/[.!?。！？,;；]|\bbut\b|但是|但/i).some(clause => {
-    const verb = clause.search(request);
-    const detail = clause.search(bank);
-    return verb >= 0 && detail >= 0 && !warning.test(clause.slice(0, Math.max(verb, detail)));
+  // An affirmative request can cover several comma-separated fields.
+  // Stop carrying it at a warning, but ignore secrecy instructions after the details.
+  const asksForBank = text.split(/[.!?。！？;；]|\bbut\b|但是|但/i).some(sentence => {
+    let requested = false;
+    return sentence.split(',').some(part => {
+      const verb = part.search(request);
+      const detail = part.search(bank);
+      if (verb >= 0) requested = true;
+      const beforeRequest = detail < 0 ? part : part.slice(0, Math.max(verb, detail));
+      if (warning.test(beforeRequest)) requested = false;
+      return requested && detail >= 0;
+    });
   });
   if (claim && sms && asksForBank) {
     return { scheme: 'cdc', request: 'sms-bank' };
