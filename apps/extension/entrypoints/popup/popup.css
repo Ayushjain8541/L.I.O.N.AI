@@ -1,0 +1,58 @@
+:root {
+  color: #14392e;
+  background: #fffdf6;
+  font: 18px/1.5 system-ui, sans-serif;
+  overflow-wrap: anywhere;
+}
+
+* { box-sizing: border-box; }
+body { width: 390px; max-width: 100%; margin: 0; font: inherit; }
+main { padding: 24px 24px 14px; }
+h1 { display: flex; align-items: center; gap: 12px; font-size: 1.55rem; margin: 0 0 18px; }
+h2 { font-size: 1.15rem; margin: 0; }
+p { margin: 12px 0 20px; }
+button, a, select {
+  color: #164d3c;
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+  min-height: 48px;
+}
+button, select {
+  background: transparent;
+  border: 2px solid currentColor;
+  padding: 8px 14px;
+  border-radius: 12px;
+  max-width: 100%;
+}
+button:hover, select:hover { background: #eef3ed; }
+:focus-visible { outline: 3px solid #a04c00; outline-offset: 4px; }
+.primary {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  width: 100%;
+  background: #164d3c;
+  color: white;
+  border: none;
+  font-size: 1.17rem;
+  min-height: 60px;
+}
+.primary:hover { background: #0c362a; }
+.primary:disabled { background: #52655e; cursor: default; }
+.answer { padding-left: 14px; border-left: 4px solid #e29527; margin-top: 22px; }
+.plain { border: none; padding: 0; font-weight: 500; }
+footer, section { margin-top: 22px; border-top: 1px solid #ced8cf; padding-top: 12px; }
+footer { display: flex; align-items: center; flex-wrap: wrap; justify-content: space-between; gap: 8px; }
+a { display: inline-flex; align-items: center; text-underline-offset: .2em; }
+select { display: block; width: 100%; margin-top: 8px; }
+section { padding: 18px 0 10px; }
+a.primary { border-radius: 12px; text-align: center; padding: 8px 14px; }
+summary { cursor: pointer; min-height: 48px; padding-top: 10px; font-weight: 600; }
+details { margin-top: 10px; }
+.choices { margin: 18px 0; display: flex; flex-wrap: wrap; gap: 12px; }
+textarea {
+  display: block; margin-top: 8px; border: 2px solid currentColor; border-radius: 10px;
+  width: 100%; resize: vertical; padding: 10px; font: inherit; color: inherit;
+}
