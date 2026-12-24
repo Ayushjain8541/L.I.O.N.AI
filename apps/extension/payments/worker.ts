@@ -1,0 +1,94 @@
+import { isCompanyUen, isSimulator } from '../commitments/deposit';
+import { getCommitment, mayObserve, memoryControl } from '../commitments/memory';
+import { getLanguage, type Language } from '../language';
+import { validBill, type Bill } from './bill';
+
+const prefix = 'lion:invoice:';
+const maxAge = 15 * 60_000;
+
+function invoiceKey(tab: number, url: URL) {
+  return `${prefix}${tab}:${url.protocol}//${url.hostname}/*`;
+}
+
+// An exact, short-lived link across the simulator's mail and bank documents.
+// Keep only a digest in trusted extension session storage, so a sleeping MV3
+// worker loses neither the link nor the distinction between tabs or origins.
+async function fingerprint(origin: string, version: number, bill: Bill) {
+  // Identify the bill independently of the destination. A change between
+  // the email and bank must not break the link to the same instalment.
+  const fields = [origin, version, bill.activity, bill.milestone, bill.projectRef, bill.invoice, bill.amountSgd];
+  const bytes = new TextEncoder().encode(JSON.stringify(fields));
+  return btoa(String.fromCharCode(...new Uint8Array(await crypto.subtle.digest('SHA-256', bytes))));
+}
+
+async function observe(key: string, origin: string, bill?: Bill) {
+  await chrome.storage.session.remove(key);
+  if (!bill || !validBill(bill) || !await mayObserve(origin)) return;
+  const { enabled, version } = await memoryControl();
+  if (!enabled) return;
+  const digest = await fingerprint(origin, version, bill);
+  await chrome.storage.session.set({ [key]: { digest, at: Date.now() } });
+}
+
+export type PaymentDecision =
+  | { outcome: 'quiet' | 'unlinked' }
+  | { outcome: 'cancel'; expected: string; corrected: boolean; language: Language };
+
+// Re-read the local facts on every submission. Merely reviewing the bill
+// can surface uncertainty, but can never produce a cancellation decision.
+export async function assessInstalment(
+  tab: number, origin: string, bill: Bill, stage: 'review' | 'submit',
+): Promise<PaymentDecision | undefined> {
+  if (!bill || !validBill(bill) || !await mayObserve(origin)) return;
+  const { enabled, version } = await memoryControl();
+  if (!enabled) return { outcome: 'quiet' };
+  const key = invoiceKey(tab, new URL(origin));
+  const evidence = (await chrome.storage.session.get(key))[key] as { digest: string; at: number } | undefined;
+  const linked = evidence && evidence.at <= Date.now() && Date.now() - evidence.at <= maxAge &&
+    evidence.digest === await fingerprint(origin, version, bill);
+  if (stage === 'review' && linked) return { outcome: 'quiet' };
+  const language = await getLanguage();
+  if (!await mayObserve(origin)) return;
+  const job = await getCommitment(origin, bill.projectRef);
+  if (job?.confidence !== 'user-confirmed' || job.activity !== bill.activity ||
+      job.milestone !== bill.milestone || job.amountSgd !== bill.amountSgd ||
+      !isCompanyUen(job.businessUen) || job.businessUen === bill.businessUen) return { outcome: 'quiet' };
+  if (!linked) return { outcome: 'unlinked' };
+  return { outcome: 'cancel', expected: job.businessUen, corrected: job.provenance === 'user-correction', language };
+}
+
+export function registerPayments() {
+  // Order invoice writes, invalidation and the next document's lookup even
+  // when Chrome navigates before the storage operation has completed.
+  let writes = Promise.resolve();
+  function queue(write: () => Promise<void>) {
+    writes = writes.then(write).catch(() => {});
+  }
+  function clear(matches: (key: string) => boolean) {
+    queue(async () => {
+      const keys = await chrome.storage.session.getKeys();
+      const removed = keys.filter(key => key.startsWith(prefix) && matches(key));
+      if (removed.length) await chrome.storage.session.remove(removed);
+    });
+  }
+  chrome.tabs.onRemoved.addListener(tab => clear(key => key.startsWith(`${prefix}${tab}:`)));
+  chrome.permissions.onRemoved.addListener(change => {
+    const { origins } = change;
+    if (origins?.length) clear(key => origins.some(pattern => key.endsWith(`:${pattern}`)));
+  });
+  chrome.runtime.onMessage.addListener((message, sender, respond) => {
+    if (message?.type !== 'lion:invoice' && message?.type !== 'lion:payment' && message?.type !== 'lion:review') return;
+    if (sender.id !== chrome.runtime.id || sender.frameId !== 0 || !sender.url || sender.tab?.id == null) return;
+    const url = new URL(sender.url);
+    if (!isSimulator(url)) return;
+    const tab = sender.tab.id;
+    if (message.type === 'lion:invoice' && url.pathname === '/invoice') {
+      queue(() => observe(invoiceKey(tab, url), url.origin, message.bill));
+      void writes.then(() => respond());
+    } else if (message.type !== 'lion:invoice' && url.pathname === '/review') {
+      const stage = message.type === 'lion:payment' ? 'submit' : 'review';
+      void writes.then(() => assessInstalment(tab, url.origin, message.bill, stage)).then(respond, () => respond());
+    } else return;
+    return true;
+  });
+}
