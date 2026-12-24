@@ -9,6 +9,8 @@ See the [Singapore case](../../docs/product/singapore.md#renovation-a-diverted-i
 
 ## Run and replay
 
+For a paired comparison in installed Chrome, see the [judge walkthrough](../extension/entrypoints/judge/CONTEXT.md). `pnpm --filter @lion/extension judge` starts its own isolated bank and Chrome profile. The ordinary simulator below still runs by itself.
+
 Use Node 22.13+ and pnpm 10. From the workspace root run `pnpm install`, then
 `pnpm --filter @lion/demo dev`. Open
 `http://localhost:4173/`. Override `PORT` for parallel runs. To run independently,
@@ -82,6 +84,9 @@ is passed to the invoice, bank or transfer handler.
   balance records the opening value at review or the balance after processing.
   Every transfer POST contributes to the total, including unknown attempts.
   A retry for a completed attempt returns the same receipt without another debit.
+  The `X-Lion-Ledger-Version` response header changes on reset or server restart.
+  It lets the private judge tab discard an invalid comparison. No payment form,
+  transfer handler or extension assessment receives that version.
 - `POST /reset` → 303 `/ledger`. Clears receipts, attempts and totals. Stale
   attempts cannot debit after reset. Restarting the server also clears state.
   Use the same origin or a permitted extension origin for browser requests;

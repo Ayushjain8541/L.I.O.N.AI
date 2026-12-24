@@ -1,5 +1,7 @@
 # Trusted Circle browser journeys
 
+`judge.spec.ts` follows the [judge walkthrough](../entrypoints/judge/CONTEXT.md) with a paired account. Reset the first bank attempt, complete the matching control and acknowledge the original cancellation on the companion. Assert that only one alert reached the contact.
+
 Follow the [Circle guide](../../../packages/circle/CONTEXT.md) for the two-account walkthrough, local ports and the [sharing rule](../../../docs/product/experience.md#trusted-circle). Use synthetic accounts and fresh profiles. The installed extension is the senior's device. Playwright's mobile `page` is a separate companion session.
 
 - `pnpm --filter @lion/extension test:circle` builds both apps, runs the local PGlite service and executes the pairing and help journeys. Set `CIRCLE_PORT` and `CIRCLE_COMPANION_PORT` to unused ports for another worktree. `CIRCLE_TEST_OTP=1` selects only the intercepted hosted sign-in journey.

@@ -4,6 +4,7 @@ Read the [senior experience](../../docs/product/experience.md), [architecture](.
 
 ## Interfaces
 
+- [Judge replay](entrypoints/judge/CONTEXT.md): run `pnpm --filter @lion/extension judge` for the disposable local walkthrough. The private `judge.html` tab owns synthetic reset and comparisons. Keep its metrics and controls out of the popup and content scripts.
 - `entrypoints/popup/App.tsx` switches between `Home.tsx` (status, Ask, recovery link) and `Settings.tsx` (language and site consent). `language.ts` keeps the language preference in extension-origin IndexedDB via Dexie. Content scripts run on the webpage origin; keep persistent preferences and memory in extension pages or the worker.
 - `site.ts` distinguishes explicit host permission from temporary `activeTab` access. `check.ts` exports `ask(site)` and `visibleRequest()`. The latter also runs as a standalone Chrome injection: keep its implementation self-contained. Only a category leaves the isolated world; never read or log values.
 - For CDC or GST checks, `Home.tsx` runs [TruthGuard](../../packages/truthguard/CONTEXT.md) on demand before the generic field check. `BenefitAnswer.tsx` handles the one-time sign-in question, SMS input and official evidence. Keep message text out of React state, storage and traffic.

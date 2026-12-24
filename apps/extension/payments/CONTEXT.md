@@ -4,6 +4,8 @@ This adapter supports the [simulator’s native payment form](../../demo/CONTEXT
 
 ## Try it
 
+For the [judge walkthrough](../entrypoints/judge/CONTEXT.md), `pnpm --filter @lion/extension judge` opens the installed build with a private comparison tab. Its reset targets only this simulator project, the bank and aggregate measurements. The manual standalone flow follows.
+
 Build and install `@lion/extension`, start `pnpm --filter @lion/demo dev`, grant site access and confirm the deposit as described in the commitment guide. Leave the simulator running. Restart Chrome with the same profile, return to the receipt and follow **Open mail → Open my bank** in the same tab. Press **Pay S$18,400**. Check **Why?**, then **Leave payment**. This replaces the bank review with a blank tab. Escape or **Close** instead leaves a read-only review.
 
 Inspect `/ledger` or `GET /api/ledger` independently in another tab. The first agreement should leave 0 requests, 0 debits and S$50,000. Reset the simulator and clear extension memory separately. Start the second agreement from the ledger, confirm its deposit, then repeat with the identical final screen. Expect one request, one debit and S$31,600. Switch Settings to 简体中文 and the simulator to 中文 to repeat in Mandarin.

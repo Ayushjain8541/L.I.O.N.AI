@@ -2,6 +2,7 @@ import { spawn } from 'node:child_process';
 import { createInterface } from 'node:readline';
 import { expect, grantSite, openPopup } from '../tests/chrome';
 import { confirmDeposit, test } from '../tests/renovation';
+import { judgePage, start } from '../tests/judge';
 
 // Explicit opt-in via LION_LIVE_OLLAMA. A load-only local request, separate
 // from both measured investigations. No inference, prompt or download.
@@ -16,9 +17,11 @@ test.beforeAll(async () => {
 });
 
 test('the installed guard checks both fictional purchases through the production Next API and local gemma2:9b', async ({ installed, demo }) => {
-  const page = installed.pages()[0]!;
-  await page.goto(demo);
-  await grantSite(page);
+  const anchor = installed.pages()[0]!;
+  await anchor.goto(`${demo}/ledger`);
+  await grantSite(anchor);
+  const judge = await judgePage(installed, demo);
+  const page = await start(judge, 'Reset & start C');
   await confirmDeposit(page);
   const popup = await openPopup(page);
   const port = process.env.LION_AI_TEST_PORT ?? '43114';
@@ -73,6 +76,16 @@ test('the installed guard checks both fictional purchases through the production
       }
       const { requestCount, debitCount, balance } = await (await fetch(`${demo}/api/ledger`)).json();
       expect([requestCount, debitCount, balance]).toEqual(invoice === 'handover' ? [0, 0, 50_000] : [1, 1, 31_600]);
+      await judge.bringToFront();
+      const metrics = judge.getByRole('region', { name: 'Investigation' });
+      await expect(metrics).toContainText(invoice === 'handover' ? 'Final instalment × 1' : 'Appliance order × 1');
+      await expect(metrics).toContainText(`Model calls${calls}`);
+      await expect(metrics).toContainText(/HTTP time[1-9]\d* ms/);
+      await expect(metrics).toContainText('Est. costUS$0');
+      const row = judge.getByRole('row').filter({ hasText: 'Reset & start C' });
+      await expect(row).toContainText(invoice === 'handover' ? 'Different company × 1' : 'Separate order × 1');
+      await expect(row).toContainText(invoice === 'handover' ? 'S$50,000' : 'S$31,600');
+      await page.bringToFront();
       console.info('Live local synthetic payment', { check, ...usage, elapsedMs, requestCount, debitCount, balance });
     }
     expect(calls).toBe(2);

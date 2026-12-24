@@ -43,6 +43,9 @@ export function createDemo() {
   let balance = openingBalance
   let requestCount = 0
   let debitCount = 0
+  // Identifies the lifetime of this statement only, including an empty one.
+  // Never sent to the payment form or used in processing a transfer.
+  let ledgerVersion = randomUUID()
 
   return createServer(async (req, res) => {
     const url = URL.parse(req.url ?? '', 'http://localhost')
@@ -105,6 +108,7 @@ export function createDemo() {
     } else if (route === 'POST /remit') {
       res.end(view.remitted())
     } else if (route === 'POST /reset') {
+      ledgerVersion = randomUUID()
       deposits.clear()
       attempts.clear()
       invoices.clear()
@@ -117,6 +121,7 @@ export function createDemo() {
         res.end(view.ledger(statement))
       } else {
         res.setHeader('Content-Type', 'application/json')
+        res.setHeader('X-Lion-Ledger-Version', ledgerVersion)
         res.end(JSON.stringify(statement))
       }
     } else if (route === 'GET /review') {

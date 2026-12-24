@@ -22,7 +22,7 @@ const preference = db.table<string, string>('preference');
 
 // Single aggregate row. Never persist a request, response, timestamp or site.
 const empty = {
-  requests: 0, modelCalls: 0, failures: 0, elapsedMs: 0,
+  generation: 0, requests: 0, pending: 0, modelCalls: 0, failures: 0, elapsedMs: 0,
   inputTokens: 0, outputTokens: 0, estimatedMicroUsd: 0,
   'cdc-mobile': 0, 'gst-payout': 0, 'compare-instalment': 0, 'compare-order': 0, clarify: 0,
   sameRecipient: 0, differentRecipient: 0, separateOrder: 0,
@@ -34,17 +34,22 @@ export async function getAiMeasurements() {
 }
 
 export function resetAiMeasurements() {
-  return measurements.delete('totals');
+  return db.transaction('rw', measurements, async () => {
+    const { generation } = await getAiMeasurements();
+    await measurements.put({ ...empty, generation: generation + 1 }, 'totals');
+  });
 }
 
-async function record(delta: Partial<typeof empty>) {
-  await db.transaction('rw', measurements, async () => {
+async function record(delta: Partial<typeof empty>, generation?: number) {
+  return db.transaction('rw', measurements, async () => {
     const totals = await getAiMeasurements();
+    if (generation !== undefined && totals.generation !== generation) return;
     for (const key of Object.keys(empty) as (keyof typeof empty)[]) {
       totals[key] += delta[key] ?? 0;
     }
     await measurements.put(totals, 'totals');
-  }).catch(() => {}); // Measurements are optional; never lose local guidance.
+    return totals.generation;
+  }).catch(() => undefined); // Measurements are optional; never lose local guidance.
 }
 
 // Independent comparisons at submission. These totals cannot establish
@@ -66,7 +71,14 @@ export async function chooseCheck(facts: Facts, signal?: AbortSignal) {
   const parsed = factsSchema.safeParse(facts);
   if (!parsed.success || !origin || !await hasAiConsent() || signal?.aborted) return null;
   const deadline = AbortSignal.timeout(deadlineMs + 1000);
+  // Start counting alongside the request. A late reply or read after reset
+  // still follows normal assessment policy but cannot change the new totals.
+  const startedIn = record({ requests: 1, pending: 1 });
   const started = performance.now();
+  const update = async (delta: Partial<typeof empty>) => {
+    const generation = await startedIn;
+    if (generation !== undefined) await record(delta, generation);
+  };
   let modelCalls = 0;
   let choice: ReturnType<typeof readChoice> = null;
   try {
@@ -82,14 +94,14 @@ export async function chooseCheck(facts: Facts, signal?: AbortSignal) {
   } catch {
     return null;
   } finally {
-    await record({
-      requests: 1, modelCalls, elapsedMs: Math.round(performance.now() - started),
+    await update({
+      pending: -1, modelCalls, elapsedMs: Math.round(performance.now() - started),
       failures: choice ? 0 : 1, ...choice?.usage,
     });
   }
   if (!choice || !await hasAiConsent() || signal?.aborted || deadline.aborted) return null;
   const { check } = choice;
-  if (check === 'clarify') await record({ clarify: 1 });
+  if (check === 'clarify') await update({ clarify: 1 });
   let used = false;
   return {
     ...choice,
@@ -100,7 +112,7 @@ export async function chooseCheck(facts: Facts, signal?: AbortSignal) {
       try {
         const result = await tool(check);
         if (signal?.aborted || !await hasAiConsent()) return null;
-        await record({ [check]: 1 });
+        await update({ [check]: 1 });
         return result;
       } catch {
         return null;
