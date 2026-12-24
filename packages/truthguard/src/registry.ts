@@ -1,5 +1,5 @@
 import { Dexie, type Table } from 'dexie';
-import { confirmSource, registryVersion, reviewed, sources, type SourceId } from './sources.ts';
+import { confirmSource, registryVersion, reviewed, sources, type SourceId } from '#sources';
 
 const week = 7 * 24 * 60 * 60 * 1000;
 const retryDelay = 15 * 60 * 1000;

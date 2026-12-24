@@ -1,5 +1,5 @@
 import { createServer } from 'node:http';
-import { GET } from './dist/server.js';
+import { GET } from '@lion/truthguard/server';
 
 const port = Number(process.env.TRUTHGUARD_PORT ?? 43105);
 const origin = `http://127.0.0.1:${port}`;

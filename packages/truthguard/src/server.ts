@@ -1,4 +1,4 @@
-import { confirmSource, registryVersion, sources, type SourceId } from './sources.ts';
+import { confirmSource, registryVersion, sources, type SourceId } from '#sources';
 
 // Optional Web API handler for the companion. No user context, URL parameter
 // forwarding, or dependence on a specific server runtime.

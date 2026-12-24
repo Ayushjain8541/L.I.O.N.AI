@@ -1,10 +1,10 @@
-import type { BenefitClaim } from './claim.ts';
-import { guidance } from './registry.ts';
-import { gstGuide, reviewed } from './sources.ts';
+import type { BenefitClaim } from '#claim';
+import { guidance } from '#registry';
+import { gstGuide, reviewed } from '#sources';
 
-export { extractBenefit, type BenefitClaim } from './claim.ts';
-export { refreshGuidance } from './registry.ts';
-export { registryVersion } from './sources.ts';
+export { extractBenefit, type BenefitClaim } from '#claim';
+export { refreshGuidance } from '#registry';
+export { registryVersion } from '#sources';
 
 export interface Assessment {
   finding: 'contradicted' | 'supported' | 'unverified' | 'insufficient';

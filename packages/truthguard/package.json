@@ -3,15 +3,18 @@
   "private": true,
   "version": "0.1.0",
   "type": "module",
+  "imports": {
+    "#*": "./src/*.ts"
+  },
   "exports": {
     ".": "./src/index.ts",
     "./server": "./src/server.ts"
   },
   "scripts": {
-    "build": "tsc",
-    "dev": "pnpm build && node dev.mjs",
+    "build": "tsc --emitDeclarationOnly",
+    "dev": "node --experimental-strip-types dev.mjs",
     "typecheck": "tsc --noEmit",
-    "test": "pnpm build && node --test tests/*.test.mjs"
+    "test": "node --experimental-strip-types --test tests/*.test.mjs"
   },
   "dependencies": {
     "dexie": "^4.4.7"

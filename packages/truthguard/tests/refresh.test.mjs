@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { GET } from '../dist/server.js';
-import { assessBenefit, extractBenefit, registryVersion } from '../dist/index.js';
+import { GET } from '@lion/truthguard/server';
+import { assessBenefit, extractBenefit, registryVersion } from '@lion/truthguard';
 
 test('a companion can retrieve public GST guidance, never proxy a supplied verifier or credentials', async (t) => {
   const traffic = [];
