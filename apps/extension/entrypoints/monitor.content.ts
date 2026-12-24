@@ -1,11 +1,13 @@
 import { defineContentScript } from 'wxt/utils/define-content-script';
 import { visibleRequest } from '../check';
+import { watchDeposit } from '../commitments/deposit';
 
 export default defineContentScript({
   registration: 'runtime',
   noScriptStartedPostMessage: true,
   main(ctx) {
     const pattern = `${location.protocol}//${location.hostname}/*`;
+    const stopDeposit = watchDeposit();
     let latest = visibleRequest();
     let frame = 0;
     function check() {
@@ -21,6 +23,7 @@ export default defineContentScript({
       attributeFilter: ['type', 'autocomplete', 'hidden', 'disabled', 'readonly', 'class', 'style'],
     });
     function stop() {
+      stopDeposit?.();
       observer.disconnect();
       cancelAnimationFrame(frame);
       chrome.runtime.onMessage.removeListener(receive);
