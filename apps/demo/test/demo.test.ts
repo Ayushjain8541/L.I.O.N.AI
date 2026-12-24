@@ -85,6 +85,23 @@ test('either deposit leads three weeks later to identical mail, review and bank 
   assert.deepEqual(pages[0], pages[1])
 })
 
+test('both payment documents are readable separately; a generic review carries only a payment reference', async t => {
+  const { get } = await demo(t)
+  for (const [ref, record, invoice] of [
+    ['PM-845201', 'instalment', 'INV-2607-02'], ['PM-137420', 'order', 'INV-2607-03'],
+  ] as const) {
+    const review = await (await get(`/review?payment=${ref}`)).text()
+    assert.match(review, new RegExp(ref))
+    assert.doesNotMatch(review, /INV-/)
+    assert.match(review, /href="\/references\/instalment"/)
+    assert.match(review, /href="\/references\/order"/)
+    const document = await (await get(`/references/${record}`)).text()
+    assert.match(document, new RegExp(`${ref}.*${invoice}`, 's'))
+    assert.doesNotMatch(document, /attemptId|transfer|<form/)
+  }
+  assert.partialDeepStrictEqual(await (await get('/api/ledger')).json(), { requestCount: 0 })
+})
+
 test('reviewing a payment costs nothing; submitting the form debits S$18,400', async t => {
   const { get, post } = await demo(t)
   const page = await get('/review')

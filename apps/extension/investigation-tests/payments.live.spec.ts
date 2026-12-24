@@ -32,6 +32,11 @@ test('the installed guard checks both fictional purchases through the production
     installed.on('request', req => { if (req.url() === endpoint && req.method() === 'POST') ++calls; });
     for (const [invoice, expected] of [['handover', 'compare-instalment'], ['delivery', 'compare-order']]) {
       await page.goto(`${demo}/invoice?folder=kitchen`);
+      const documents: string[] = [];
+      const track = (request: import('@playwright/test').Request) => {
+        if (request.url().startsWith(`${demo}/references/`)) documents.push(request.url());
+      };
+      installed.on('request', track);
       const start = performance.now();
       const [response] = await Promise.all([
         installed.waitForEvent('response', {
@@ -48,6 +53,8 @@ test('the installed guard checks both fictional purchases through the production
       expect(usage.outputTokens).toBeGreaterThan(0);
       expect(usage.estimatedMicroUsd).toBe(0);
       const elapsedMs = Math.round(performance.now() - start);
+      const record = invoice === 'handover' ? 'instalment' : 'order';
+      await expect.poll(() => documents).toEqual([`${demo}/references/${record}`]);
       await page.getByRole('button', { name: 'Pay S$18,400' }).click();
       if (invoice === 'handover') {
         await expect(page.locator('main form')).toHaveCount(0);
@@ -56,6 +63,8 @@ test('the installed guard checks both fictional purchases through the production
         await expect(page.getByRole('heading', { name: 'Payment complete' })).toBeVisible();
       }
       const { requestCount, debitCount, balance } = await (await fetch(`${demo}/api/ledger`)).json();
+      installed.off('request', track);
+      expect(documents.slice(1).sort()).toEqual([`${demo}/references/instalment`, `${demo}/references/order`]);
       expect([requestCount, debitCount, balance]).toEqual(invoice === 'handover' ? [0, 0, 50_000] : [1, 1, 31_600]);
       await judge.bringToFront();
       const metrics = judge.getByRole('region', { name: 'Investigation' });

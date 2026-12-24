@@ -29,17 +29,17 @@ Chinese labels and short offers used there. It makes no external calls.
 
 ## Reusing the question for a bounded investigation (T17)
 
-At the decision point in `watch.ts`, reuse `clarify(language, 'renovation',
+The [bank guard](../payments/protect.ts) reuses `clarify(language, 'renovation',
 amountSgd, assess)` from `question.ts` when two purchases remain plausible
 and the permitted check selects a clarification. Use **one** caller per review.
 Keep the returned close function and call it on invalidation. Supply the saved
 extension language and locally validated amount. The model cannot supply copy,
 answers, consent or an action.
 
-`assess` receives the trusted choice and returns a `Guidance` value for the
+`assess` receives the trusted choice and returns a `Guidance` value or promise for the
 same dialog. `linked` confirms only the senior’s intended purchase. Recheck
-the current bill, commitment and payee locally. `separate` removes the
-renovation restriction for this transfer; assess the appliance independently.
+the current bill, commitment and payee locally. For `separate`, assess the
+appliance independently. A contradictory seller or invoice needs guidance.
 `unsure` leaves the link unresolved and offers help. `change` withdraws the
 previous choice and returns to `ask`; `dismissed` supplies no confirmation.
 `refund` applies to the bicycle only. The close control dismisses advice.

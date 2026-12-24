@@ -35,7 +35,9 @@ This builds and loads the extension in a disposable Chrome for Testing profile a
 3. Return to the judge tab → **View bank ledger**. Expect **0 requests, 0 debits, S$50,000**. Return to the warning → **Leave payment**.
 4. **Reset & start B**. Repeat with the other deposit recipient. The identical bank review now pays quietly: **1 request, 1 debit, S$31,600**.
 
-Each start resets the bank, this project and the measurements. Pairing, receipts for alerts and settings survive. Close Chrome or press Ctrl+C, then relaunch for a completely fresh run.
+Each start resets the bank, this project and the measurements. Pairing, receipts for alerts, settings and any optional local incident records survive. Close Chrome or press Ctrl+C, then relaunch for a completely fresh run.
+
+**Optional checks:** Under **Why?**, open Trusted Circle or the recovery guide (start the companion for recovery). **Settings → Memory → Save cancelled payments locally** keeps the site, outcome and expiry for up to 30 days. To see an unresolved payment, confirm the first deposit and open `/review` in another tab on the same simulator. A different company without an invoice link prompts an independent check. Dismissing the guidance cannot send money. After checking, a new press of **Pay** is required.
 
 ## Full judge walkthrough
 
@@ -54,8 +56,8 @@ The launcher also starts the [companion and investigation API](apps/companion/CO
 **Presenting:**
 
 1. Grant simulator access, then open the L.I.O.N. toolbar icon → **Settings → Allow AI checks**.
-2. In the senior tab choose **Use senior@example.test → Agree and invite**. In the companion choose **Use contact@example.test → Agree and accept**. Refresh the senior tab.
-3. Start a stopwatch at **Reset & start A**. Repeat A and B as above. Then **Reset & start C**, confirm the deposit and choose **Bank ledger → Kitchen bills → Review delivery payment → Pay**. Show the judge’s **Appliance order** check.
+2. In the senior tab choose **Use senior@example.test → Agree and invite**. In the companion choose **Use contact@example.test → Agree and accept**. Refresh the senior tab after acceptance and stay signed in. This extension must see the accepted pairing before a cancellation to alert that contact.
+3. Start a stopwatch at **Reset & start A**. Repeat A and B as above. Then **Reset & start C**, confirm the deposit and choose **Bank ledger → Kitchen bills → Review delivery payment → Pay**. The review shows a payment reference. The agent selects the delivery note to find the corresponding invoice. Show the judge’s **Appliance order** check.
 4. Refresh the contact’s inbox → **I’ve seen this**. Stop when the senior refreshes and sees **Acknowledged** for A.
 
 **Automated:** `--rehearse` handles these choices in its own headless profile, holds the warning for 12 seconds and checks all three statements. It measures A through acknowledgement, excluding setup. See the [2:55 presentation plan](apps/extension/entrypoints/judge/CONTEXT.md#practice-sequence) and [measured results and limits](docs/verification.md). Human timing and comprehension remain untested.

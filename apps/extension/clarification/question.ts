@@ -2,7 +2,7 @@ import { element, warningDialog } from '../dialog';
 import type { Language } from '../language';
 
 export type Answer = 'linked' | 'separate' | 'refund' | 'unsure' | 'change' | 'dismissed';
-export type Guidance = 'ask' | 'quiet' | 'refund' | 'unsure' | 'reversal' | 'different-company' | 'corrected-company';
+export type Guidance = 'ask' | 'quiet' | 'refund' | 'unsure' | 'reversal' | 'different-company' | 'corrected-company' | 'order-mismatch';
 
 // Only extension policy supplies the decision. No free text, page handler,
 // model response or payment callback enters the dialog.
@@ -37,8 +37,12 @@ export function clarify(
   function render(view: Guidance) {
     if (view === 'quiet') return close();
     dialog.replaceChildren(brand, heading, explanation);
-    if (view === 'reversal' || view === 'different-company' || view === 'corrected-company' || view === 'unsure') {
-      if (view === 'unsure') {
+    if (view !== 'ask' && view !== 'refund') {
+      if (view === 'order-mismatch') {
+        heading.textContent = t('I can’t match this payment to your order', '我无法确认这笔付款与您的订单相符');
+        explanation.textContent = t('Check the invoice and seller using your original appliance order.',
+          '请用原电器订单核对发票和收款公司。');
+      } else if (view === 'unsure') {
         heading.textContent = t('I can’t tell what this transfer is for', '我无法确定这笔转账的用途');
         explanation.textContent = renovation
           ? t('Ask someone you trust to compare the order with your original contract.', '请您信任的人一起核对电器订单和原装修合约。')

@@ -15,12 +15,27 @@ export interface Bill extends Reference {
 export interface KitchenPayment extends Reference {
   activity: 'kitchen';
   due: 'handover' | 'delivery' | 'unclear';
+  paymentRef?: string;
+}
+
+function validRecipient(bill: Reference) {
+  return isProjectRef(bill.projectRef) &&
+    Number.isInteger(bill.amountSgd) && bill.amountSgd > 0 && bill.amountSgd < 1_000_000 &&
+    isCompanyUen(bill.businessUen);
 }
 
 export function validReference(bill: Reference) {
-  return isProjectRef(bill.projectRef) && /^INV-\d{4}-\d{2}$/.test(bill.invoice) &&
-    Number.isInteger(bill.amountSgd) && bill.amountSgd > 0 && bill.amountSgd < 1_000_000 &&
-    isCompanyUen(bill.businessUen);
+  return validRecipient(bill) && /^INV-\d{4}-\d{2}$/.test(bill.invoice);
+}
+
+// A review can still show a conflicting company even when it provides no
+// usable link to an invoice. Only complete invoices can establish a link.
+export function validPayment(payment: Bill | KitchenPayment) {
+  if (!validRecipient(payment) || (payment.invoice !== '' && !validReference(payment))) return false;
+  if (payment.activity === 'kitchen') {
+    return !payment.paymentRef || /^PM-\d{6}$/.test(payment.paymentRef);
+  }
+  return payment.activity === 'kitchen-renovation' && payment.milestone === 'final-instalment';
 }
 
 export function validBill(bill: Bill) {
@@ -53,16 +68,28 @@ export function readBill(container: Element | null): Bill | undefined {
     ...reference(field),
   };
   if (validBill(bill)) return bill;
+  if (container instanceof HTMLFormElement && validRecipient(bill)) return { ...bill, invoice: '' };
 }
 
 function readKitchen(form: HTMLFormElement): KitchenPayment | undefined {
   const field = visibleFields(form);
   if (!['Kitchen', '厨房'].includes(field('For', '用途'))) return;
   const terms = field('Due', '付款时间');
-  const due = ['At handover', '交接时'].includes(terms) ? 'handover' :
+  const due: KitchenPayment['due'] = ['At handover', '交接时'].includes(terms) ? 'handover' :
     ['On delivery', '送货时'].includes(terms) ? 'delivery' : 'unclear';
   const ref = reference(field);
   if (validReference(ref)) return { activity: 'kitchen', due, ...ref };
+  // A public payment reference can be reconciled with the two linked
+  // documents. Never follow arbitrary links, including same-site redirects.
+  if (!validRecipient(ref)) return;
+  const payment = { activity: 'kitchen' as const, due, ...ref, invoice: '' };
+  const paymentRef = field('Payment reference', '付款编号');
+  const links = [...form.querySelectorAll('a')];
+  if (!ref.invoice && /^PM-\d{6}$/.test(paymentRef) && ['order', 'instalment'].every(name =>
+    links.some(link => visible(link) && link.href === `${location.origin}/references/${name}`))) {
+    return { ...payment, paymentRef };
+  }
+  return payment;
 }
 
 export function isReview(form: HTMLFormElement) {

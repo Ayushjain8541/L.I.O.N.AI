@@ -30,6 +30,7 @@ export const benefitChoices = ['cdc-mobile', 'gst-payout', 'clarify'] as const;
 export const paymentChoices = ['compare-instalment', 'compare-order', 'clarify'] as const;
 const resultSchema = z.strictObject({
   check: z.union([z.enum(benefitChoices), z.enum(paymentChoices)]),
+  proposal: z.optional(z.enum(['instalment', 'order'])),
   usage: z.strictObject({
     inputTokens: z.int().check(z.minimum(1), z.maximum(512)),
     outputTokens: z.int().check(z.minimum(1), z.maximum(maxOutputTokens)),
@@ -37,11 +38,13 @@ const resultSchema = z.strictObject({
   }),
 });
 
-// Both sides recheck relevance. The only capability is to request one check.
+// A tentative purchase can accompany only its own read. It supplies no
+// evidence, confirmation, arbitrary fields, permission or durable write.
 export function readChoice(facts: Facts, value: unknown) {
   const result = resultSchema.safeParse(value);
   if (!result.success) return null;
-  const { check } = result.data;
+  const { check, proposal } = result.data;
+  if (proposal && (facts.kind !== 'competing-payments' || check !== `compare-${proposal}`)) return null;
   if (check === 'clarify') return result.data;
   if (facts.kind === 'benefit') {
     if (check === 'cdc-mobile' && facts.scheme === 'cdc') return result.data;

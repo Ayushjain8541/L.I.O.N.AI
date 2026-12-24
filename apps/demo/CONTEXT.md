@@ -53,9 +53,13 @@ After confirming the default deposit, open **Bank ledger → Kitchen bills**
 final instalment and a separate appliance order for the same project, amount
 and displayed recipient. Their invoice numbers differ. Choose **Review handover
 payment** or **Review delivery payment**. Both open a native `/review` form
-with a generic “Kitchen” purpose, due terms and an invoice reference. The
-links select only the displayed documents. The [extension](../extension/payments/CONTEXT.md)
-reads the visible rows. The `POST /transfer` handler and `/api/ledger` use
+with a generic “Kitchen” purpose, due terms and a public payment reference.
+Neither review shows the invoice number. Open **Handover certificate** or
+**Delivery note** to compare the reference with the invoice, project and
+amount. Both are separate bilingual plain-text documents, also available
+to the [extension](../extension/payments/CONTEXT.md) at `/references/instalment`
+and `/references/order`. Neither document contains the bank form token.
+The `POST /transfer` handler and `/api/ledger` use
 the same independent counting and debit rules as the main walkthrough.
 
 ## Integration
