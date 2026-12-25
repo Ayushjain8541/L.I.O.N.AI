@@ -123,6 +123,8 @@ Run `pnpm build`, then start `pnpm --filter @lion/demo dev` and `pnpm --filter @
 2. Visit `http://localhost:4173/`. Choose **Ask L.I.O.N.** for a one-time check or **Settings → Allow site access** for ongoing checks. To open the judge, put the extension ID in `chrome-extension://<id>/judge.html`.
 3. Open `http://localhost:3000/` for the companion. Stop each server with <kbd>Ctrl</kbd> + <kbd>C</kbd>.
 
+On a site with ongoing access, select **Leo** to see the domain and monitoring status. **Page summary** describes the type of information a visible field requests. **Ask L.I.O.N.** opens the Chrome popup. You can drag Leo, move him with the arrow keys when focused, or press Escape to close the menu. Turn off site access in Settings to stop monitoring.
+
 To test missing evidence, confirm the deposit in A and open `/review` in another tab on the same simulator. Without the invoice link, the extension asks you to verify the company independently. Dismissing the guidance cannot send money. A fresh **Pay** is required.
 
 </details>
@@ -166,11 +168,21 @@ For A, check both the **Payment stopped** warning and the ledger. A zero on its 
 
 ## Check a message
 
-Open the [mobile companion](https://l-i-o-n-ai.vercel.app) and paste this fictional SMS:
+Open the [companion](https://l-i-o-n-ai.vercel.app) or your [local build](http://localhost:3000/). For a quick check, paste this fictional SMS into **Quick check** and choose **Check now**.
 
 > To claim CDC Vouchers, send your bank details.
 
-Choose **Ask L.I.O.N.** and open **Why?** to inspect the official guidance. The [companion](apps/companion/CONTEXT.md) checks text, links and shared screenshots on the device. [TruthGuard](packages/truthguard/CONTEXT.md) checks public Singapore guidance. **I’ve been scammed** opens the [recovery guide](https://l-i-o-n-ai.vercel.app/recovery).
+Open **Why this result?** to inspect the official guidance. For step-by-step help, use one of the three cards.
+
+| Choose | What to do |
+| --- | --- |
+| **Check a message or SMS** | Copy a message from WhatsApp, Telegram or SMS. Choose **Paste message** or paste manually, then **Check this message**. |
+| **Check a website link** | Copy the address without opening it. A link alone cannot establish that a website is safe. |
+| **Check a screenshot or photo** | Choose, paste or drop a PNG, JPEG or WebP up to 12 MB. Review the preview, then choose **Check this image**. |
+
+Use **Larger text** or switch between English and Simplified Chinese. On the result page, **Read advice aloud** uses browser speech support where available. **I think I’ve been scammed** opens the [recovery guide](https://l-i-o-n-ai.vercel.app/recovery) without asking for an account.
+
+The [companion](apps/companion/CONTEXT.md) processes text and images locally and clears the original after a successful submission. [TruthGuard](packages/truthguard/CONTEXT.md) compares supported CDC and GST requests with official guidance. Only a public scheme identifier is used for a refresh. Leave out passwords, PINs, one-time codes and personal details.
 
 ## Data and limits
 

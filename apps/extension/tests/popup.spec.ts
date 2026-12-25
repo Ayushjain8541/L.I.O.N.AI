@@ -121,3 +121,20 @@ test('keyboard users can ask at 200%, switch to Mandarin and keep their choice',
   await reopened.getByRole('combobox', { name: /语言/ }).selectOption('en');
   await expect(reopened.getByRole('button', { name: 'Back' })).toBeVisible();
 });
+
+test('home shortcuts work before and after monitoring is granted', async ({ installed }) => {
+  const page = installed.pages()[0]!;
+  await page.route('https://shop.test/**', route => route.fulfill({contentType: 'text/html', body: '<h1>Shop</h1>'}));
+  await page.goto('https://shop.test/');
+  const popup = await openPopup(page);
+  await expect(popup.getByText('On-demand checks only')).toBeVisible();
+  await expect(popup.getByRole('link', {name: 'Check a link or screenshot'})).toHaveAttribute('href', /\/#en$/);
+  await expect(popup.getByRole('link', {name: 'Trusted Circle'})).toHaveAttribute('href', '/circle.html');
+  await popup.getByRole('button', {name: 'Check an SMS'}).click();
+  await expect(popup.getByRole('textbox')).toBeFocused();
+  await popup.close();
+  await grantSite(page);
+  const live = await openPopup(page);
+  await expect(live.getByText('Background checks on')).toBeVisible();
+  await expect(live.getByRole('status')).toContainText('shop.test');
+});

@@ -41,11 +41,11 @@ export function Recovery() {
 
   return (
     <>
-      <CompanionHeader language={language} onChange={setLanguage} />
-      <main className="mx-auto max-w-2xl px-5 pt-4 pb-12 sm:pt-10 lg:max-w-6xl lg:px-10 lg:pt-[10vh]">
+      <CompanionHeader recovery mood={step==="choose"?"caution":"danger"} language={language} onChange={setLanguage} />
+      <main className="rescue mx-auto max-w-2xl px-5 pt-4 pb-12 sm:pt-10 lg:max-w-6xl lg:px-10 lg:pt-12">
         {step === "choose" ? (
           <p className="flex min-h-12 items-center gap-3 font-semibold">
-            <span className="h-1 w-8 rounded bg-amber-500" />
+            <span className="h-1 w-8 rounded bg-primary" />
             {text.entry}
           </p>
         ) : (
@@ -79,8 +79,8 @@ export function Recovery() {
             <div>
               <div className="mt-6 grid gap-3 lg:mt-0">
                 {choices.map(({ id, icon: Icon }) => (
-                  <Button key={id} variant="outline" className="min-h-20 text-left text-balance sm:px-5 sm:text-xl" onClick={() => setStep(id)}>
-                    <Icon aria-hidden className="text-primary" />
+                  <Button key={id} variant="outline" className="incident min-h-20 text-left sm:text-xl" onClick={() => setStep(id)}>
+                    <span className="taskIcon"><Icon aria-hidden /></span>
                     {text.choices[id]}
                     <ChevronRight aria-hidden className="ml-auto" />
                   </Button>
@@ -95,6 +95,7 @@ export function Recovery() {
             <FollowUp key={step} text={text} showAccounts={step !== "account"} />
           )}
         </div>
+        <a className="circleLink" href={`/#${language}`}><ArrowLeft aria-hidden/>{language==="en"?"Back to home":"返回首页"}</a>
       </main>
     </>
   );

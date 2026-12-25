@@ -21,6 +21,9 @@ test("keyboard users can reach bank numbers and follow-up help at desktop size a
   await page.clock.setFixedTime(new Date("2026-12-24T12:00:00+08:00"));
   await page.goto("/recovery");
   await checkLayout(page);
+  await page.getByRole("link",{name:"L.I.O.N."}).focus();
+  await page.keyboard.press("Tab");
+  await expect(page.getByRole("button",{name:"Larger text"})).toBeFocused();
   await page.keyboard.press("Tab");
   await expect(page.getByRole("button", { name: "中文" })).toBeFocused();
   await page.keyboard.press("Tab");

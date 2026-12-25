@@ -2,6 +2,10 @@
 
 This private Chrome tab compares two deposit histories and a two-bill mail folder on the [same simulated bank](../../../demo/CONTEXT.md). The bank, firms, dates, accounts and funds are fictional. Review [local memory](../../../../docs/adr/0001-local-memory.md), [decision authority](../../../../docs/adr/0002-decision-authority.md) and [payment limits](../../payments/CONTEXT.md) before changing it.
 
+## Reading the monitor
+
+After permission, `Monitor.tsx` polls the top frame of tabs matching the simulator origin every second. **Connected pages** counts responding tabs with a positive scan count. **Page scans** sums their initial inspections and grouped page updates. Navigation resets a document’s count and closing a tab removes its contribution. Neither counter measures AI calls, prevented transfers or threats. See the [recording guide](../../../../RECORDING.md) for an AI-off demonstration.
+
 ## Launch
 
 **Portable recording:** [the recording guide](../../../../RECORDING.md) uses `node demo.mjs` at the repository root. The `--recording` launcher builds `.output/recording` with the public manifest key and fixed companion origin from `recording.ts`. It checks the actual installed ID. The normal unpacked output and profile remain separate. `node demo.mjs --check` opens the pass field without enabling AI. The **AI settings** link opens the extension's existing consent control in a tab.

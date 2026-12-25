@@ -26,3 +26,11 @@ Each ambiguous review in C can consume one shared attempt as soon as it opens, e
 - If the browser is missing, check `node -v` and `npm -v`, then run `node demo.mjs --check`. On Linux, follow Playwright's system library instructions if prompted. For a visible recording, run `node demo.mjs` on a desktop with a graphical session.
 - If the pass is rejected, use the recording pass with `node demo.mjs` from this branch. The original presenter's unpacked extension uses a different pass. A and B still work.
 - This demonstration covers the supported simulator form. It makes no real payment and cannot establish protection on real banking sites.
+
+## Showing the background checks with AI off
+
+Grant simulator access, then open **View bank ledger**. Return to the judge tab while the ledger is open. **Monitor connected** means the extension received a response from a page in this simulator. Close the ledger to see the connected page count return to zero. Page scans count the initial page inspection and grouped changes. They reset on navigation and do not measure threats, AI calls or successful interventions.
+
+For C without AI, open **Review delivery payment** and wait for the question about the final renovation payment. Choose **No, it’s for appliances** for this fictional delivery order. Once the question closes, choose **Pay S$18,400**. Show **Separate order**, one debit and **S$31,600**. Explain that the senior clarified the purpose and the extension checked it against the order locally. Only describe a model selecting evidence if you have separately demonstrated that with consent and a recorded model call.
+
+The recording build leaves Trusted Circle off. Label any separate local pairing footage as simulated. Never show a real pass in a recording.

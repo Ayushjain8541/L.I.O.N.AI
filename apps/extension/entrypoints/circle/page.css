@@ -1,2 +1,7 @@
+@import "../../../../packages/leo/theme.css";
 body { background: #fffdf6; margin: 0; font-family: system-ui, sans-serif; }
 header { display: flex; align-items: center; gap: .6rem; font-size: 1.4rem; font-weight: 800; margin-bottom: 1.25rem; }
+body { background:var(--lion-paper);color:var(--lion-ink) }
+body .circle-main { background:white;border:1px solid var(--lion-edge);border-radius:var(--lion-card);box-shadow:var(--lion-shadow) }
+body .circle-main h1 {color:var(--lion-green)}
+body .circle-main :focus-visible {outline-color:var(--lion-focus)}

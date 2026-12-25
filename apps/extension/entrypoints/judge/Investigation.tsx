@@ -28,7 +28,7 @@ export function Investigation({ zh, counts: m, active, consent }: {
       {hostedAi && <a href="/popup.html#ai" target="_blank" rel="noreferrer">{t('AI settings', 'AI 设置')}</a>}
     </div>
     <dl>
-      <div><dt>{t('Agent-selected checks', '智能体选择的检查')}</dt>
+      <div><dt>{t('Checks chosen by AI', '智能体选择的检查')}</dt>
         <dd>{reads?.join(' · ') || (m ? t('None recorded', '暂无记录') : '—')}</dd></div>
       <div><dt>{t('API requests', 'API 请求')}</dt><dd>{m?.requests ?? '—'}</dd></div>
       <div><dt>{t('Model calls', '模型调用')}</dt><dd>{!m ? '—' : m.requests > m.modelCalls

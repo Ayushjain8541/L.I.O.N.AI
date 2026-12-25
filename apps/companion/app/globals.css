@@ -1,14 +1,15 @@
+@import "../../../packages/leo/theme.css";
 @import "tailwindcss";
 @import "@fontsource-variable/public-sans";
 
 @theme {
   --font-sans: "Public Sans Variable", "PingFang SC", "Microsoft YaHei", system-ui, sans-serif;
-  --color-background: #fffdf6;
-  --color-foreground: #14392e;
-  --color-primary: #164d3c;
-  --color-muted: #435c53;
-  --color-accent: #edf5ee;
-  --color-border: #aec0b5;
+  --color-background: var(--lion-paper);
+  --color-foreground: var(--lion-ink);
+  --color-primary: var(--lion-green);
+  --color-muted: var(--lion-muted);
+  --color-accent: var(--lion-sage);
+  --color-border: var(--lion-edge);
 }
 
 @layer base {
@@ -18,7 +19,7 @@
   }
 
   :focus-visible {
-    outline: 3px solid #934500;
+    outline: 3px solid var(--lion-focus);
     outline-offset: 4px;
   }
 }
@@ -42,4 +43,143 @@
   main :is(button, summary) svg:first-child {
     display: none;
   }
+}
+
+html.large {font-size:125%}
+body {line-height:1.55}
+.mast {background:white;border-bottom:1px solid var(--lion-edge)}
+.mast nav,.landing,.rescue {max-width:70rem;margin:auto;padding-inline:clamp(16px,4vw,44px)}
+.mast nav,.mast :is(button,a),.circleLink,.under,.labelrow,.welcome,.quick,.risk,#privacy {display:flex;align-items:center;gap:10px}
+.mast nav {min-height:82px;flex-wrap:wrap;padding-block:12px;gap:8px 22px}
+.mast :is(button,a),.circleLink,summary {min-height:48px;cursor:pointer;font-weight:600;color:var(--lion-green)}
+.mast .brand {font-weight:800;font-size:1.48rem;margin-right:auto;letter-spacing:.02em}
+.mast .help {color:var(--lion-danger)}
+.mast button {padding:6px 10px;border-radius:12px}
+.mast button:hover,.mast [aria-pressed=true]{background:var(--lion-sage)}
+.mast a:hover,.circleLink:hover,summary:hover {text-decoration:underline;text-underline-offset:4px}
+svg {flex-shrink:0}
+.landing,.journey {padding-bottom:48px}
+.welcome {min-height:174px;padding:32px 156px 32px 0}
+.landing,.journey {position:relative}
+.companion {position:absolute;right:clamp(16px,4vw,44px);top:14px;width:136px;height:146px;pointer-events:none}
+.journey>.companion {width:84px;height:90px;top:3px;right:22px}
+.journey:has(.result) {padding-top:84px}
+.journey>h1 {padding-right:92px}
+.welcome p {text-wrap:balance}
+h1,.paths strong,h2 {color:var(--lion-green);font-weight:700;line-height:1.23;letter-spacing:-.025em}
+main h1,.rescue h1 {font-size:clamp(1.85rem,4vw,2.5rem)}
+.welcome p {font-size:1.22rem;margin-top:8px;color:var(--lion-muted)}
+.paths {display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:18px}
+.paths button,.sheet,body .circle-main,.rescue>div>div:first-child,.rescue>div>section {
+  background:white;border:1px solid var(--lion-edge);border-radius:var(--lion-card);box-shadow:var(--lion-shadow);
+  padding:clamp(20px,2.3vw,32px);min-width:0;
+}
+.paths button {cursor:pointer;text-align:left;display:grid;grid-template-columns:1fr auto;align-content:start;align-items:center;color:var(--lion-green)}
+.paths button:hover {border-color:var(--lion-green);box-shadow:0 5px 20px #17382c12}
+.paths button span {width:56px;height:56px;display:grid;place-items:center;background:var(--lion-sage);border-radius:18px}
+.paths strong,.paths small {grid-column:1/-1}
+.paths strong,h2 {font-size:1.31rem;margin-top:21px}
+.paths small {font-size:1.125rem;color:var(--lion-muted);margin-top:7px}
+.landing .sheet {margin-top:22px;background:var(--lion-sage);box-shadow:none;border-color:transparent}
+.sheet h2 {margin:0 0 8px;font-size:1.5rem}
+.labelrow,.under {justify-content:space-between;flex-wrap:wrap}
+.labelrow {margin-bottom:8px;font-weight:600}
+.quick {align-items:stretch;gap:14px}
+.quick button {flex:none}
+textarea {display:block;min-width:0;width:100%;border:1px solid #74867c;background:white;padding:14px 16px;border-radius:14px;min-height:56px;resize:vertical;field-sizing:content;max-height:15rem}
+.stack textarea {min-height:9rem}
+textarea::placeholder {color:var(--lion-muted)}
+#privacy {align-items:flex-start;margin-top:14px;color:var(--lion-muted)}
+#privacy svg {margin-top:4px}
+.under {align-items:start;margin-top:14px;gap:4px 24px}
+.under details {flex:1 1 20rem}
+summary {padding-block:10px}
+.journey {max-width:46rem;margin:auto;padding:26px 16px}
+.journey .sheet {margin-top:12px}
+.sheet>*+*,.stack button,.drop p {margin-top:16px}
+.stack button {width:100%}
+.sample,.drop,.risk {background:var(--lion-sage);padding:16px;border-radius:var(--lion-radius)}
+.drop {text-align:center;border:2px dashed #74867c;padding-block:30px}
+.drop img {max-height:16rem;margin:0 auto 18px;object-fit:contain}
+[role=alert]:not(:empty){color:var(--lion-danger);font-weight:600;margin-top:12px}
+.risk {font-weight:700;font-size:1.25rem}
+.high {background:#fbeae8;color:var(--lion-danger)}
+.caution,.unknown {background:#fcf2dd;color:var(--lion-caution)}
+.result .external {text-align:center;margin-top:6px;color:var(--lion-muted)}
+.result button {width:100%}
+body .circle-main {margin:32px auto;width:min(94%,42rem);color:var(--lion-ink)}
+body .circle-main :focus-visible {outline:3px solid var(--lion-focus)}
+.rescue>div {align-items:start;gap:26px}
+.rescue .circleLink {margin-top:22px}
+.rescue>div>section {margin-top:16px}
+.rescue [data-slot=button] {border-radius:var(--lion-radius)}
+:focus-visible {outline:3px solid var(--lion-focus);outline-offset:4px}
+h1:focus {outline:none}
+@media(max-width:56rem){
+ .mast nav {gap:4px 10px}
+ .mast .help {order:4;flex-basis:100%;justify-content:center;border-top:1px solid var(--lion-edge)}
+ .paths {grid-template-columns:1fr;gap:12px}
+ .paths button {grid-template-columns:auto 1fr auto;column-gap:16px;padding:18px}
+ .paths button span {grid-row:1/3}
+ .paths button>svg {grid-column:3;grid-row:1/3}
+ .paths strong,.paths small {grid-column:2;margin:0}
+ .welcome {gap:16px}
+ .landing .companion {width:108px;height:120px;top:24px}
+ .welcome {padding-right:128px}
+}
+@media(max-width:38rem){
+ .mast button {padding-inline:4px}
+ .mast button svg {display:none}
+ .welcome {display:block;min-height:0;padding:26px 0}
+ .welcome h1 {padding-right:88px}
+ .welcome div {display:contents}
+ .welcome p {font-size:1.125rem;margin-top:14px}
+ .landing .companion {width:78px;height:86px;top:18px}
+ .paths button {padding:16px;column-gap:12px;border-radius:18px}
+ .paths button span {width:44px;height:48px;border-radius:14px}
+ .paths strong {font-size:1.2rem}
+ .quick {flex-direction:column}
+ .sheet {padding:16px}
+ .mast .brand {font-size:1.2rem;gap:4px}
+}
+@media(max-width:23rem){
+ .paths button>svg {display:none}
+ .paths button {grid-template-columns:auto 1fr}
+ .mast .brand:has(span) {width:100%;justify-content:center}
+ .mast nav {justify-content:center}
+}
+summary.bg-primary {color:white}
+@media(max-width:26rem) {
+  .rescue>div>div:first-child,.rescue>div>section {padding:12px}
+  .rescue button svg,.rescue summary svg,.rescue a[href^="tel:"] svg {display:none}
+  .rescue [data-slot=button],.rescue summary {padding-inline:6px}
+  .sheet button {padding-inline:8px}
+  .sheet button svg {display:none}
+}
+@media (max-width:400px) {
+  .journey .sheet h1 {font-size:clamp(1rem,8.5vw,1.9rem)}
+  .journey .result {padding-inline:12px}
+}
+.mast button,main :is(button,a,summary) {min-width:48px}
+.mast button {justify-content:center}
+.taskTitle,.taskIcon {display:flex;align-items:center;gap:16px}
+.taskTitle span,.taskIcon,.rescue section summary>svg:first-child,.circle-main h1::before {
+  display:grid;place-items:center;flex:none;width:48px;height:48px;
+  border-radius:15px;background:var(--lion-sage);color:var(--lion-green);
+}
+.rescue section summary>svg:first-child {padding:11px}
+.rescue .incident {border-radius:18px;padding:14px;gap:14px;justify-content:flex-start;box-shadow:var(--lion-shadow)}
+body .circle-main h1 {color:var(--lion-green)}
+body .circle-main h1::before {display:inline-grid;border-radius:15px;background:var(--lion-sage)}
+.journey .sheet,.rescue>div>section {overflow-wrap:anywhere}
+@media(max-width:26rem){
+ .taskTitle {display:block}
+ .taskTitle span,.rescue .taskIcon {display:none}
+ .rescue .incident {gap:6px}
+}
+@media(prefers-reduced-motion:no-preference){
+ button,a,summary {transition:background-color .16s ease-out,color .16s ease-out,transform .16s ease-out,border-color .16s}
+ .paths button>svg {transition:transform .19s ease-out}
+ .paths button:hover>svg {transform:translateX(3px)}
+ button:active:not(:disabled) {transform:translateY(1px)}
 }

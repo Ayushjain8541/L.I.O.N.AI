@@ -19,6 +19,10 @@ export default defineBackground(() => {
   });
 
   chrome.runtime.onMessage.addListener((message, _sender, respond) => {
+    if (message?.type === 'lion:leo-popup' && _sender.id === chrome.runtime.id && _sender.tab?.active && _sender.frameId === 0) {
+      void chrome.action.openPopup({windowId:_sender.tab.windowId}).then(()=>respond(true),()=>respond(false));
+      return true;
+    }
     if (message?.type !== 'lion:language') return;
     void getLanguage().then(respond);
     return true;

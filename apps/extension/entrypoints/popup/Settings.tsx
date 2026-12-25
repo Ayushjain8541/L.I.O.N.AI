@@ -20,6 +20,7 @@ export function Settings({ site, refresh, back, language, changeLanguage }: Prop
   async function chooseLanguage(next: Language) {
     try {
       await saveLanguage(next);
+      void chrome.storage.local.set({leoLanguage:next}).catch(()=>{});
       setSaveFailed(false);
     } catch {
       setSaveFailed(true);

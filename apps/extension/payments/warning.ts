@@ -114,6 +114,7 @@ function render(language: Language, outcome: string, next: string, comparison?: 
   dismiss.onclick = close;
   dialog.append(leave, secondary);
   if (comparison) {
+    dialog.dataset.leoOutcome = 'cancelled';
     dialog.setAttribute('role', 'alertdialog');
     dialog.setAttribute('aria-modal', 'true');
     const { why, reason } = explanation(zh ? '为什么？' : 'Why?', comparison);

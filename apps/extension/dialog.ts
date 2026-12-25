@@ -1,4 +1,4 @@
-import icon from './assets/icon.svg?inline';
+import { leoDialog } from './leo';
 import css from './disclosure/warning.css?inline';
 import type { Language } from './language';
 
@@ -18,9 +18,9 @@ export function warningDialog(language: Language, extraCss = '') {
   const dialog = element('dialog');
   dialog.lang = language;
   const brand = element('header', 'L.I.O.N.');
-  const logo = element('img');
-  logo.src = icon;
-  logo.alt = '';
+  const logo = element('span');
+  logo.className = 'leo-guide';
+  logo.setAttribute('aria-hidden','true');
   brand.prepend(logo);
   const title = element('h2');
   title.id = 'title';
@@ -35,8 +35,11 @@ export function warningDialog(language: Language, extraCss = '') {
     document.documentElement.append(host);
     if (modal) dialog.showModal();
     else dialog.show();
+    leoDialog(dialog,logo);
+    dialog.addEventListener('close',()=>leoDialog(dialog),{once:true});
   }
   function close() {
+    leoDialog(dialog);
     dialog.close();
     host.remove();
   }

@@ -1,3 +1,5 @@
+import { leoPortrait } from '../../portrait';
+import { findings } from '../../findings';
 import { useEffect, useRef, useState } from 'react';
 import { visibleRequest, type Finding } from '../../check';
 import { assessBenefit, extractBenefit, needsSignInCheck, type Assessment, type BenefitClaim } from '@lion/truthguard';
@@ -6,25 +8,6 @@ import { guidanceService } from '../../guidance';
 import { chooseCheck } from '../../investigation/client';
 import type { Language } from '../../language';
 import type { Site } from '../../site';
-
-const findings: Record<Language, Record<Finding, string>> = {
-  en: {
-    phone: 'This page asks for a phone number. Check who will receive it before sharing.',
-    email: 'This page asks for an email address. Check who will receive it before sharing.',
-    otp: 'This page asks for a one-time code. Check what the code approves before entering it.',
-    password: 'This page asks for a password. Check the web address before signing in.',
-    unknown: 'I can’t tell what this page is asking for. Check with the organisation directly if you’re unsure.',
-    unavailable: 'I can’t check this page.',
-  },
-  'zh-Hans': {
-    phone: '此网页要求您填写电话号码。请先确认谁会收到您的资料。',
-    email: '此网页要求您填写电子邮箱地址。请先确认谁会收到您的资料。',
-    otp: '此网页要求您输入一次性验证码。请先确认验证码会批准什么操作。',
-    password: '此网页要求您输入密码。请先核对网址。',
-    unknown: '我无法判断此网页要求您做什么。如果不确定，请直接向有关机构核实。',
-    unavailable: '我无法检查此网页。',
-  },
-};
 
 function status(site: Site | null, language: Language) {
   if (!site) return findings[language].unavailable;
@@ -130,7 +113,7 @@ export function Home({ site, language, openSettings }: Props) {
 
   const back = () => setAnswer(undefined);
   const sms = () => { source.current = undefined; setAnswer('sms'); };
-  if (answer === 'checking') return <main><p role="status">{zh ? '正在检查请求…' : 'Checking the request…'}</p></main>;
+  if (answer === 'checking') return <main><span ref={leoPortrait} aria-hidden="true" data-mood="analysing" style={{display:'block',width:50,height:50}} /><p role="status">{zh ? '正在检查请求…' : 'Checking the request…'}</p></main>;
   if (answer === 'sms') return <SmsCheck language={language} check={checkBenefit} back={back} />;
   if (typeof answer === 'object') {
     if ('candidate' in answer) {
@@ -145,22 +128,45 @@ export function Home({ site, language, openSettings }: Props) {
   }
 
   return (
-    <main>
-      <h1><img src="/icons/48.png" alt="" width="48" height="48" /> L.I.O.N.</h1>
-      <p role="status">{status(site, language)}</p>
+    <main className="home">
+      <h1><span ref={leoPortrait} aria-hidden="true" data-mood={answer ? 'caution' : 'idle'} style={{display:"inline-block",flex:"none",width:50,height:50}}><img src="/icons/48.png" alt="" width="48" height="48" /></span> L.I.O.N.</h1>
+      <div className={'site-card' + (site?.monitoring ? ' connected' : '')}>
+        <strong>{site?.monitoring ? (zh ? '正在后台检查' : 'Background checks on')
+          : !site ? (zh ? '此页面不支持检查' : 'Page checks unavailable')
+          : site.allowed ? (zh ? '尚未连接' : 'Waiting for connection')
+          : (zh ? '仅按需检查' : 'On-demand checks only')}</strong>
+        <p role="status">{status(site, language)}</p>
+        {!site && <small>{zh ? '打开普通网页，或在下方检查短信。' : 'Open a regular website or check a message below.'}</small>}
+        {site && !site.monitoring && !site.guidanceOnly && <small>{site.allowed
+          ? (zh ? '请刷新网页并重新打开扩展程序。' : 'Reload the page and reopen L.I.O.N.')
+          : (zh ? '可在设置中允许后台检查。' : 'Allow background checks in Settings.')}</small>}
+      </div>
       <button className="primary" autoFocus onClick={checkPage}>
-        <svg aria-hidden="true" viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" strokeWidth="2" strokeLinejoin="round">
+        <svg aria-hidden="true" viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinejoin="round">
           <path d="M7 3h10a5 5 0 0 1 5 5v5a5 5 0 0 1-5 5h-6l-6 4v-4.4A5 5 0 0 1 2 13V8a5 5 0 0 1 5-5Z" />
           <path d="M7 10.5h2m2 0h2m2 0h2" />
         </svg>
-        {zh ? '询问 L.I.O.N.' : 'Ask L.I.O.N.'}
+        {site ? (zh ? '询问 L.I.O.N.' : 'Ask L.I.O.N.') : (zh ? '检查短信' : 'Check an SMS')}
       </button>
       {answer && <p className="answer" role="alert">{findings[language][answer]}</p>}
+      {!answer && <nav aria-label={zh ? '快捷操作' : 'Quick actions'}>
+        {site && <button onClick={sms}>{zh ? '检查短信' : 'Check an SMS'}</button>}
+        <a href={companion + '/#' + language} target="_blank" rel="noreferrer">{zh ? '检查信息、链接或截图' : 'Check a link or screenshot'}</a>
+        <a href="/circle.html" target="_blank" rel="noreferrer">{zh ? '信任圈' : 'Trusted Circle'}</a>
+      </nav>}
       <footer>
         <a href={`${companion}/recovery#${language}`} target="_blank" rel="noreferrer">
+          <svg aria-hidden="true" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" strokeWidth="1.8">
+            <circle cx="12" cy="12" r="9.25"/><circle cx="12" cy="12" r="4"/>
+            <path d="m5.5 5.5 3.7 3.7m5.6 5.6 3.7 3.7M5.5 18.5l3.7-3.7m5.6-5.6 3.7-3.7"/>
+          </svg>
           {zh ? '我被骗了' : 'I’ve been scammed'}
         </a>
-        <button className="plain" onClick={openSettings}>{zh ? '设置' : 'Settings'}</button>
+        <button className="plain" onClick={openSettings}>
+          <svg aria-hidden="true" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round">
+            <path d="M3 7h4m5 0h9M3 17h9m5 0h4"/><circle cx="9.5" cy="7" r="2.5"/><circle cx="14.5" cy="17" r="2.5"/>
+          </svg>
+          {zh ? '设置' : 'Settings'}</button>
         {answer && <button className="plain" onClick={sms}>{zh ? '检查短信' : 'Check an SMS'}</button>}
       </footer>
     </main>
