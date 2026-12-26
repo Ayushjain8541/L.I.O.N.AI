@@ -1,9 +1,11 @@
 "use client";
 
-import { Languages } from "lucide-react";
+import { Languages, LifeBuoy, Users, Type } from "lucide-react";
+import { leoPortrait } from "../../../packages/leo/view";
+import type { Mood } from "../../../packages/leo/motion";
 import Image from "next/image";
-import { useEffect } from "react";
-import { Button } from "@/components/ui/button";
+import { useEffect, useState } from "react";
+
 
 export type Language = "en" | "zh-Hans";
 
@@ -13,9 +15,15 @@ export function preferredLanguage(): Language {
 }
 
 export function CompanionHeader({
+  companion = false,
+  recovery = false,
+  mood = "idle",
   language,
   onChange,
 }: {
+  companion?: boolean;
+  recovery?: boolean;
+  mood?: Mood;
   language: Language;
   onChange: (language: Language) => void;
 }) {
@@ -26,23 +34,26 @@ export function CompanionHeader({
     return () => { document.documentElement.lang = original; };
   }, [english]);
 
+  const [large,setLarge] = useState(false);
+  useEffect(()=>{
+    document.documentElement.classList.toggle("large",large);
+    return ()=>document.documentElement.classList.remove("large");
+  },[large]);
   return (
-    <header className="border-b border-border/70">
-      <div className="mx-auto flex max-w-2xl flex-wrap items-center justify-between gap-2 px-5 py-3 lg:max-w-6xl lg:px-10 lg:py-5">
-        <div className="flex items-center gap-2 text-xl font-extrabold tracking-wide min-[360px]:text-2xl" lang="en">
-          <Image alt="" src="/lion.svg" width={44} height={44} unoptimized loading="eager" />
+    <header className="mast">
+      <nav aria-label={english ? "Main" : "主菜单"}>
+        <a className="brand" href={`/#${language}`} lang="en">
+          {!companion && <span ref={leoPortrait} data-mood={mood} aria-hidden="true" style={{width:44,height:44}}><Image alt="" src="/lion.svg" width={44} height={44} unoptimized loading="eager" /></span>}
           L.I.O.N.
-        </div>
-        <Button
-          variant="outline"
-          className="gap-2 rounded-full bg-transparent px-3 py-2 sm:px-4"
-          lang={english ? "zh-Hans" : "en"}
-          onClick={() => onChange(english ? "zh-Hans" : "en")}
-        >
-          <Languages aria-hidden size={22} />
-          {english ? "中文" : "English"}
-        </Button>
-      </div>
+        </a>
+        {!recovery && <a className="help" href={`/recovery#${language}`}><LifeBuoy aria-hidden/>{english ? "I think I’ve been scammed" : "我可能被骗了"}</a>}
+        <button aria-pressed={large} onClick={()=>setLarge(!large)}><Type aria-hidden/>{english?"Larger text":"大字"}</button>
+        <button lang={english?"zh-Hans":"en"} onClick={()=>onChange(english?"zh-Hans":"en")}><Languages aria-hidden/>{english?"中文":"English"}</button>
+      </nav>
     </header>
   );
+}
+
+export function CircleLink({language}:{language:Language}) {
+  return <a className="circleLink" href={`/circle#${language}`}><Users aria-hidden/>{language==="en"?"Trusted Circle":"信任圈"}</a>;
 }

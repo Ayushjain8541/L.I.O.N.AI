@@ -38,3 +38,13 @@
 .circle .circle-demo { background: #fff0cb; color: #603100; padding: .6rem 1rem; border-radius: .5rem; }
 .circle-terms { border-left: 4px solid #e29527; padding-left: 1rem; margin: 1rem 0 1.5rem; }
 .circle-account, .circle section + section { border-top: 1px solid #aec0b5; margin-top: 1.25rem; padding-top: 1.25rem; }
+
+.circle-main { box-sizing:border-box; margin:clamp(12px,4vw,44px) auto; width:min(94%,40rem); border-radius:24px; background:#fffefa; border:1px solid #d9e4d9; box-shadow:0 14px 40px #123f3010; }
+.circle-main h1 { line-height:1.14; letter-spacing:-.035em; padding-bottom:1rem; border-bottom:1px solid #dce6db; }
+.circle-main h1::before { content:'♡'; display:inline-grid; place-items:center; font:700 1.65rem/1 system-ui; width:2.7rem; height:2.7rem; color:#125b46; background:#def2e5; border-radius:50%; vertical-align:middle; margin-right:.6rem; }
+.circle .circle-demo { font-size:1rem; border-radius:14px; background:#fff1cc; }
+.circle h2 { line-height:1.25; letter-spacing:-.025em; margin-top:1.2rem; }
+.circle .circle-primary { min-height:56px; border-radius:15px; box-shadow:0 3px 0 #093d30; }
+.circle-terms { background:#f0f6eb; border-color:#5d997d; padding:1rem; border-radius:0 14px 14px 0; }
+.circle [role=status]:not(:empty) { background:#e3f3e9; border-radius:14px; padding:14px; }
+.circle-main>a { color:#883b1a; font-weight:650; }

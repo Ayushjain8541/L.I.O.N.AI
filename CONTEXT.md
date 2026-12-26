@@ -9,6 +9,7 @@ The repository holds a product knowledge bundle. Matt Pocock’s engineering ski
 | Why is an architectural constraint in place? | [Decision records](docs/agents/domain.md) |
 | What belongs in this particular build? | Approved parent spec in [GitHub Issues](https://github.com/Ayushjain8541/L.I.O.N.AI/issues) |
 | How do I reproduce the local simulation and inspect its limits? | [Setup](README.md#try-it-in-chrome), [judge walkthrough](apps/extension/entrypoints/judge/CONTEXT.md) and [verification evidence](docs/verification.md) |
+| Where are the guided checks, Leo and site access documented? | [Companion](apps/companion/CONTEXT.md), [extension](apps/extension/CONTEXT.md) and [shared Leo components](packages/leo/CONTEXT.md) |
 | What can start, what passed, what shipped? | [Ticket dependencies, review and merged code](docs/agents/issue-tracker.md) |
 
 ## Reading order

@@ -1,3 +1,4 @@
+import { leoDialog } from '../leo';
 import { element, warningDialog } from '../dialog';
 import type { Language } from '../language';
 
@@ -18,6 +19,7 @@ export function clarify(
     button { border: 2px solid #7a9a8d; margin: 4px 0 }
     button:hover { background: #eaf4ed }
   `);
+  dialog.classList.add('leo-question');
   heading.autofocus = true;
   function choice(label: string, act: () => void, primary = false) {
     const button = element('button', label);
@@ -36,7 +38,9 @@ export function clarify(
   }
   function render(view: Guidance) {
     if (view === 'quiet') return close();
+    dialog.dataset.leoQuestion = view;
     dialog.replaceChildren(brand, heading, explanation);
+    if (dialog.open) leoDialog(dialog, brand.querySelector<HTMLElement>('.leo-guide')!);
     if (view !== 'ask' && view !== 'refund') {
       if (view === 'order-mismatch') {
         heading.textContent = t('I can’t match this payment to your order', '我无法确认这笔付款与您的订单相符');

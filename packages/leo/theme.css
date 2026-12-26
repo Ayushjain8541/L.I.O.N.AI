@@ -1,0 +1,15 @@
+:root, :host {
+  --lion-neutral:#f5f3ee;
+  --lion-card:24px;
+  --lion-shadow:0 4px 14px #17382c06,0 1px 2px #17382c05;
+  --lion-green:#234e3f;
+  --lion-ink:#202b25;
+  --lion-muted:#52635a;
+  --lion-edge:#d9e0d9;
+  --lion-sage:#e9efe9;
+  --lion-paper:#f5f5f0;
+  --lion-focus:#12634e;
+  --lion-danger:#96372f;
+  --lion-caution:#80501b;
+  --lion-radius:16px;
+}

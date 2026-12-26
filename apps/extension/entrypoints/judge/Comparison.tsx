@@ -6,7 +6,7 @@ export function Comparison({ zh, active, results, disabled, start }: {
 }) {
   const t = (en: string, cn: string) => zh ? cn : en;
   const labels = [t('Replay', '重播'), t('Deposit recipient', '定金收款方'), t('Checks on Pay', '付款时核对'),
-    t('Transfer requests', '转账请求'), t('Debits', '扣款次数'), t('Balance', '余额')];
+    t('Transfer requests', '转账请求'), t('Payments completed', '扣款次数'), t('Balance', '余额')];
   return <table aria-labelledby="comparison">
     <thead><tr>{labels.map(label => <th scope="col" key={label}>{label}</th>)}</tr></thead>
     <tbody>{(Object.keys(histories) as History[]).map(key => {

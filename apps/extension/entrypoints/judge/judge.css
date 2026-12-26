@@ -1,10 +1,11 @@
+@import "../../../../packages/leo/theme.css";
 :root {
   color: #14392e;
-  background: #fbfaf4;
+  background: var(--lion-paper);
   font: 100%/1.4 system-ui, sans-serif;
   font-variant-numeric: tabular-nums;
   overflow-wrap: anywhere;
-  --forest: #114638;
+  --forest: var(--lion-green);
   --amber: #ffcb69;
   --line: #d0dcd3;
   --muted: #496259;
@@ -39,7 +40,7 @@ header {
 }
 .brand { display: flex; gap: .65rem; align-items: center; }
 .brand strong { font-size: 1.18rem; letter-spacing: .07em; }
-.brand span { border-left: 1px solid #79a998; padding-left: .9rem; color: #cde8dc; }
+.brand span:not([data-mood]) { border-left: 1px solid #79a998; padding-left: .9rem; color: #cde8dc; }
 .simulation {
   margin-left: auto;
   font-weight: 650;
@@ -142,3 +143,25 @@ summary { padding-block: .65rem; }
   tbody tr, dl { grid-template-columns: 1fr; }
   tbody tr > :nth-child(n + 4) { text-align: left; }
 }
+
+.monitor { margin-top: 1rem; padding: .8rem 1rem; border: 1px solid #bfd6ca; background: #eaf4ed; border-radius: .65rem; }
+.monitor strong { margin-right: auto; }
+.monitor span { font-size: .94rem; }
+.monitor b { margin-left: .3rem; }
+.monitor small { flex-basis: 100%; color: var(--muted); }
+@media (min-width: 58.01rem) {
+  tr > :last-child { white-space: nowrap; width: 15%; }
+  td:last-child { font-size: clamp(1.25rem, 2.1vw, 1.9rem); }
+}
+
+header { background:var(--lion-green); }
+.brand [data-mood] { background:#fff3d1; border-radius:50%; padding:2px; }
+.monitor { border:0; background:#e2efe5; gap:.24rem 1.3rem; }
+.journey { list-style:none; padding:0; margin:1rem 0; display:grid; grid-template-columns:repeat(3,1fr); gap:12px; }
+.journey li { display:flex; align-items:center; gap:14px; padding:12px 16px; background:#fff; border:1px solid var(--lion-edge); border-radius:var(--lion-card); box-shadow:var(--lion-shadow); color:#3e5e53; }
+.journey strong { display:block; font-size:1.15rem; color:#103f33; letter-spacing:-.025em; }
+.journey b { display:grid; place-items:center; flex:none; width:38px; height:38px; border-radius:12px; color:var(--lion-green); background:var(--lion-sage); font-size:1.15rem; }
+.journey li:last-child b { background:#ffd083; color:#54310e; }
+.investigation { background:#fff; border:1px solid var(--lion-edge); border-radius:var(--lion-card); box-shadow:var(--lion-shadow); padding:14px 18px; }
+table { box-shadow:0 5px 18px #103f3308; }
+@media(max-width:58rem){.journey{grid-template-columns:1fr; gap:6px}.journey li{padding:8px 12px}.journey strong{display:inline;margin-right:.5rem}}

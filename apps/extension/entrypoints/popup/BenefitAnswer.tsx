@@ -1,3 +1,4 @@
+import { leoPortrait } from '../../portrait';
 import { useEffect, useRef, useState } from 'react';
 import { extractBenefit, type Assessment, type BenefitClaim } from '@lion/truthguard';
 import type { Language } from '../../language';
@@ -78,7 +79,7 @@ export function BenefitAnswer({ answer, language, back, sms }: Props) {
   const { advice, action, evidence } = answer;
   return (
     <main>
-      <h1>L.I.O.N.</h1>
+      <h1><span ref={leoPortrait} aria-hidden="true" data-mood={answer.finding === 'supported' ? 'safe' : answer.finding === 'contradicted' ? 'danger' : 'caution'} style={{display:"inline-block",flex:"none",width:43,height:43}}></span> L.I.O.N.</h1>
       <p className="answer" role="alert" ref={alert} tabIndex={-1}>{advice}</p>
       <a className="primary" target="_blank" rel="noreferrer" href={action.url}>{action.label}</a>
       <details>

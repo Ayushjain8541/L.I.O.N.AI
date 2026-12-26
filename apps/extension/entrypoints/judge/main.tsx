@@ -1,3 +1,4 @@
+import { leoPortrait } from '../../portrait';
 import { useEffect, useRef, useState } from 'react';
 import { createRoot } from 'react-dom/client';
 import { mayObserve, memoryControl } from '../../commitments/memory';
@@ -6,6 +7,7 @@ import { hasAiConsent } from '../../investigation/client';
 import { Investigation } from './Investigation';
 import { Comparison } from './Comparison';
 import { blockedBy, LedgerChanged, observe, permission, restart, site, validPort, type History, type Reading } from './simulator';
+import { Monitor } from './Monitor';
 import './judge.css';
 
 function Judge({ zh }: { zh: boolean }) {
@@ -93,7 +95,7 @@ function Judge({ zh }: { zh: boolean }) {
     <header>
       <div className="wrap">
         <div className="line">
-          <div className="brand"><img src="/icons/48.png" alt="" width="42" height="42" />
+          <div className="brand"><span ref={leoPortrait} aria-hidden="true" data-mood={counts && counts.differentRecipient ? 'danger' : busy || (counts && counts.pending) ? 'analysing' : counts && (counts.sameRecipient || counts.separateOrder) ? 'safe' : 'idle'} style={{display:"inline-block",flex:"none",width:42,height:42}}><img src="/icons/48.png" alt="" width="42" height="42" /></span>
             <strong>L.I.O.N.</strong> <span>{t('Judge view', '评审视图')}</span>
           </div>
           <span className="simulation">{t('Simulation · No real money', '模拟体验 · 不涉及真实款项')}</span>
@@ -123,8 +125,14 @@ function Judge({ zh }: { zh: boolean }) {
         } catch { setError(unavailable); }
       }}>{t('Allow simulator access', '允许访问模拟网站')}</button>
     </section>}
+    <Monitor allowed={allowed} enabled={enabled} zh={zh} />
     {!enabled && <p role="alert">{t('Turn on Memory in extension settings first.', '请先在扩展程序设置中开启记忆。')}</p>}
     {(blocked || error) && <p role="alert">{blocked || error}</p>}
+    <ol className="journey" aria-label={t('How L.I.O.N. checks a payment', '付款检查步骤')}>
+      <li><b>1</b><div><strong>{t('Remember', '记住')}</strong>{t('Who received the deposit?', '定金付给了谁？')}</div></li>
+      <li><b>2</b><div><strong>{t('Reason', '分析')}</strong>{t('Does this bill match the agreement?', '账单与合约是否一致？')}</div></li>
+      <li><b>3</b><div><strong>{t('Intervene', '介入')}</strong>{t('Pause a mismatch or ask for clarity.', '如有出入，暂停付款或询问。')}</div></li>
+    </ol>
     <div className="line heading">
       <h2 id="comparison">{t('Simulated transfers', '模拟转账对比')}</h2>
       <p role="status">{busy ? t('Resetting…', '正在重置…') : t('Opening balance after deposit: S$50,000', '付定金后期初余额：S$50,000')}</p>

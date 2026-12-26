@@ -1,0 +1,24 @@
+@import "../../packages/leo/theme.css";
+:host { all:initial!important; position:fixed!important; inset:0!important; z-index:2147483645!important; pointer-events:none!important; }
+* { box-sizing:border-box; }
+[hidden] { display:none!important; }
+aside { position:absolute; color:var(--lion-ink); font:18px/1.35 system-ui,sans-serif; }
+button { font:inherit; cursor:pointer; color:inherit; pointer-events:auto; }
+button:focus-visible { outline:3px solid var(--lion-focus); outline-offset:3px; }
+#pet { display:block; width:100%; height:100%; border:0; background:none; padding:0; touch-action:none; border-radius:45%; position:relative; }
+#pet::before { content:''; position:absolute; bottom:0; left:22%; width:65%; height:8%; background:#17382c42; border-radius:50%; filter:blur(3px); }
+#pet > span { position:relative; }
+#pet:active { cursor:grabbing; }
+section { position:absolute; pointer-events:auto; width:min(308px,calc(100vw - 24px)); overflow:auto; background:white; border:1px solid #cddbd2; border-radius:24px; padding:18px; box-shadow:0 8px 30px #153d3026; }
+section strong, section small { display:block; margin-right:32px; overflow-wrap:anywhere; }
+section strong { font-size:18px; }
+section strong::before { content:''; display:inline-block; width:9px; height:9px; margin:0 8px 2px 0; border-radius:50%; background:#35755b; }
+section small { color:#50645a; margin:3px 32px 14px 17px; font-size:16px; }
+section p { margin:12px 0 0; font-size:17px; overflow-wrap:anywhere; }
+section p:empty { display:none; }
+section button { display:block; width:100%; min-height:46px; font-size:17px; font-weight:650; border:none; background:var(--lion-sage); border-radius:var(--lion-radius); padding:8px; }
+section button:first-of-type { background:var(--lion-green); color:white; margin-bottom:9px; }
+section button.close { position:absolute; right:7px; top:6px; width:44px; min-height:44px; background:transparent; font:24px/1 system-ui; }
+section button:hover, section button[aria-expanded=true] { box-shadow:inset 0 0 0 44px #102d2310; }
+aside:has(section:not([hidden]))::after { content:''; position:absolute; top:-19px; left:42%; width:18px; height:18px; background:white; border-right:1px solid #cddbd2; border-bottom:1px solid #cddbd2; transform:rotate(45deg); }
+aside.below:has(section:not([hidden]))::after { top:auto; bottom:-19px; transform:rotate(225deg); }

@@ -1,3 +1,4 @@
+import { leoPortrait } from '../../portrait';
 import { createRoot } from 'react-dom/client'
 import { CirclePanel } from '@lion/circle/panel'
 import { getLanguage } from '../../language'
@@ -12,7 +13,7 @@ getLanguage().then(language => {
   document.title = `${title} | L.I.O.N.`
   createRoot(document.getElementById('root')!).render(
     <main className="circle-main">
-      <header><img src="/icons/48.png" alt="" width="44" height="44" /> L.I.O.N.</header>
+      <header><span ref={leoPortrait} aria-hidden="true" data-mood={'idle'} style={{display:"inline-block",flex:"none",width:44,height:44}}><img src="/icons/48.png" alt="" width="44" height="44" /></span> L.I.O.N.</header>
       <h1>{title}</h1>
       <CirclePanel circle={getCircle()} language={language} companionOrigin={companionOrigin} onPairing={rememberPairing} />
       <a href={`${companionOrigin}/recovery#${language}`} target="_blank" rel="noreferrer">

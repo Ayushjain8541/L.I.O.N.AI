@@ -1,3 +1,4 @@
+import { leoPortrait } from '../../portrait';
 import { useState } from 'react';
 import { createRoot } from 'react-dom/client';
 import { confirmDeposit, type Proposal } from '../../commitments/memory';
@@ -23,7 +24,7 @@ function Question({ proposal }: { proposal?: Proposal }) {
   }
   return (
     <main onKeyDown={event => { if (event.key === 'Escape') close(); }}>
-      <div className="brand"><img src="/icons/48.png" width="40" height="40" alt="" /> L.I.O.N.</div>
+      <div className="brand"><span ref={leoPortrait} aria-hidden="true" data-mood={failed || unsure ? 'caution' : 'analysing'} style={{display:"inline-block",flex:"none",width:40,height:40}}><img src="/icons/48.png" width="40" height="40" alt="" /></span> L.I.O.N.</div>
       {failed || !proposal || unsure ? <>
         {unsure ? <p role="status">{zh ? '未保存这笔尾款。请拨打原合约上的电话，向承包商确认。' :
           'Nothing was saved. Call your contractor using the number on your original contract.'}</p> :

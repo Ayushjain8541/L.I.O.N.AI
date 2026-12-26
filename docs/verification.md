@@ -2,6 +2,10 @@
 
 **Can Madam Lim pay the contractor she intended?** In the [fictional renovation](product/singapore.md#renovation-a-diverted-instalment), the installed extension stopped the diverted submission. With a matching deposit history the same review paid once. This evidence applies to the supported simulator and the cases below. It cannot establish a prevention rate, human comprehension or readiness for real banking.
 
+## Card layout and Leo regression checks
+
+The local Chromium run passed 37 companion tests and 64 extension tests across the Leo, popup, monitor, disclosure, payment and judge suites. Both apps passed TypeScript checks. Automated accessibility scans reported no violations on 15 sampled website states. Desktop and mobile captures included the unconfigured Trusted Circle screen. These results do not establish live pairing, paid AI availability, WCAG conformance or usability with older adults.
+
 ## Reproduce the checks
 
 Use a clean checkout, a POSIX shell, Node 22.13+, a Simplified Chinese system font for screenshot tests, Python 3 for links and OpenSSL for the intercepted HTTPS sign-in tests. This run used macOS, Node 26.9.0, pnpm 10.34.10, Playwright 1.65.1 and Chrome for Testing 159.0.8154.6. With npm alone, substitute `npx --yes pnpm@10.34.10` for `pnpm`. Leave hosted credentials, configuration overrides and `.env` files out. Use fictional inputs only. Run commands from the root **in order**; builds replace the same outputs.

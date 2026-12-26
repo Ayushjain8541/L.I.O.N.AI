@@ -18,11 +18,17 @@ async function screenshot(browser: Browser, text: string, blur = 0) {
 }
 
 async function choose(page: Page, file: Awaited<ReturnType<typeof screenshot>> | []) {
-  const check = page.getByRole("button", { name: /screenshot|截图/i });
+  const start=page.getByRole("button",{name:/Check a screenshot or photo|检查截图或照片/});
+  if(await start.count()) await start.tap();
+  const check = page.getByRole("button", { name: /Choose a screenshot|选择截图|Replace image|更换图片/i });
   await expect(check).toBeVisible();
   const picker = page.waitForEvent("filechooser");
   await check.tap();
   await (await picker).setFiles(file);
+  if (!Array.isArray(file) && file.name==="fictional.png") {
+    await expect(page.getByRole("img",{name:/Selected image|所选图片/})).toBeVisible();
+    await page.getByRole("button",{name:/Check this image|检查这张图片/}).tap();
+  }
 }
 
 test.beforeEach(async ({ page }) => {
@@ -33,7 +39,7 @@ test("a clear screenshot gives the same warning and official guide as pasting th
   const file = await screenshot(browser, message);
   await page.goto("/");
   await page.getByRole("textbox").fill(message);
-  await page.getByRole("button", { name: "Ask L.I.O.N." }).tap();
+  await page.getByRole("button", { name: "Check now" }).tap();
   const heading = page.getByRole("heading", { level: 1 });
   await expect(heading).toContainText(/lose money/i);
   const warning = await heading.innerText();
@@ -62,13 +68,14 @@ test("a partially readable screenshot prompts clarification before any guidance"
   await page.goto("/");
   await choose(page, file);
   await expect(page.getByText(/couldn’t read.*paste the message/i)).toBeVisible({ timeout: 10_000 });
-  await expect(page.getByRole("textbox")).toHaveValue("");
+  await expect(page.locator("#message")).toHaveValue("");
   await expect(page.getByRole("link", { name: /guide|ScamShield/ })).toHaveCount(0);
   await page.getByRole("button", { name: "中文" }).tap();
   await expect(page.getByText(/看不清.*粘贴信息/)).toBeVisible();
+  await page.getByRole("button",{name:"检查信息或短信"}).tap();
   await page.getByRole("textbox").fill(message);
   await expect(page.getByText(/看不清/)).toHaveCount(0);
-  await page.getByRole("button", { name: "询问 L.I.O.N." }).tap();
+  await page.getByRole("button", { name: "检查这条信息" }).tap();
   await expect(page.getByRole("heading", { level: 1 })).toContainText(/损失金钱/);
 });
 
@@ -100,6 +107,7 @@ test("on a slow first visit the screenshot button only becomes available when En
   await expect(page.getByRole("textbox")).toBeEditable();
   const picker = page.waitForEvent("filechooser");
   await button.press("Enter");
+  await page.getByRole("button",{name:"Choose a screenshot"}).press("Enter");
   await (await picker).setFiles([]);
 });
 
@@ -115,11 +123,10 @@ test("a keyboard user can cancel a slow check and start again at 200% text size"
   await input.focus();
   // Let Chrome enable file chooser interception before the raw Enter keypress.
   const picker = page.waitForEvent("filechooser");
-  await page.keyboard.press("Tab");
-  const button = page.getByRole("button", { name: "Check a screenshot" });
-  await expect(button).toBeFocused();
-  await page.keyboard.press("Enter");
+  await page.getByRole("button",{name:/Check a screenshot/}).press("Enter");
+  await page.getByRole("button",{name:"Choose a screenshot"}).press("Enter");
   await (await picker).setFiles(file);
+  await page.getByRole("button",{name:"Check this image"}).press("Enter");
   const delayed = await pending.promise;
   await expect(page.getByRole("status")).toContainText(/reading/i);
   const cancel = page.getByRole("button", { name: "Cancel" });
@@ -127,7 +134,7 @@ test("a keyboard user can cancel a slow check and start again at 200% text size"
   await expect(cancel).toBeInViewport();
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
   await page.keyboard.press("Enter");
-  await expect(input).toBeFocused();
+  await page.getByRole("button",{name:"Back"}).press("Enter");
   await expect(input).toHaveValue("");
   await input.fill("A different message");
   await delayed.continue();
@@ -145,20 +152,21 @@ test("cancelling the picker and choosing an unsupported file keep the checker pr
   context.on("request", request => requests.push(request.url()));
   await page.goto("/");
   await choose(page, []);
-  await expect(page.getByRole("textbox")).toBeEnabled();
+  await expect(page.getByRole("button",{name:"Choose a screenshot"})).toBeEnabled();
   await choose(page, {
     name: "private.svg", mimeType: "image/svg+xml",
     buffer: Buffer.from('<svg xmlns="http://www.w3.org/2000/svg"><image href="https://fake.test/531942"/></svg>'),
   });
-  const explanation = page.getByText(/PNG.*JPEG.*WebP/);
+  const explanation = page.locator("main").getByRole("alert");
+  await expect(explanation).toContainText(/PNG.*JPEG.*WebP/);
   await expect(explanation).toBeFocused();
   expect(requests.join()).not.toMatch(/\/ocr\/|fake\.test|531942/);
   await page.keyboard.press("Tab");
-  await expect(page.getByRole("textbox")).toBeFocused();
+  await expect(page.locator("summary").first()).toBeFocused();
   await choose(page, { name: "missing.png", mimeType: "image/png", buffer: Buffer.from("invalid") });
   await expect(page.getByText(/couldn’t read.*paste the message/i)).toBeFocused();
-  await expect(page.getByRole("textbox")).toHaveValue("");
-  await expect(page.getByRole("button", { name: "Ask L.I.O.N." })).toBeDisabled();
+  await expect(page.locator("#message")).toHaveValue("");
+  await expect(page.getByRole("button", { name: "Check this image" })).toHaveCount(0);
 });
 
 test("offline before the first screenshot, explain how to check locally by pasting", async ({ browser, page, context }) => {
@@ -168,9 +176,10 @@ test("offline before the first screenshot, explain how to check locally by pasti
   await context.setOffline(true);
   await choose(page, file);
   await expect(page.getByText(/离线.*粘贴/)).toBeFocused();
-  await expect(page.getByRole("textbox")).toHaveValue("");
+  await expect(page.locator("#message")).toHaveValue("");
+  await page.getByRole("button",{name:"检查信息或短信"}).tap();
   await page.getByRole("textbox").fill(message);
-  await page.getByRole("button", { name: "询问 L.I.O.N." }).tap();
+  await page.getByRole("button", { name: "检查这条信息" }).tap();
   await expect(page.getByRole("heading", { level: 1 })).toContainText(/损失金钱/);
 });
 
@@ -196,6 +205,11 @@ test("only public reader assets load on demand; a second screenshot works from c
   for (const request of assets) {
     const url = new URL(request.url());
     expect(url.origin).toBe(origin);
+    if(url.protocol==="blob:"){
+      expect(request.resourceType()).toBe("image");
+      expect(url.pathname.slice(origin.length)).toMatch(/^\/[a-f0-9-]{36}$/);
+      continue;
+    }
     expect(url.pathname).toMatch(/^\/ocr\/(?:reader\.js|vendor\/(?:tesseract-core-simd-lstm\.(?:js|wasm)|(?:eng|chi_sim)\.traineddata\.gz))$/);
     expect(url.search).toBe("");
     expect(request.method()).toBe("GET");

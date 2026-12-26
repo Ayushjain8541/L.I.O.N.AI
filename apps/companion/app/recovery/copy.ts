@@ -17,7 +17,7 @@ const en = {
     unsure: "Check with ScamShield",
   },
   instructions: {
-    choose: "Choose the closest answer. We’ll take it one step at a time.",
+    choose: "Stop talking to the person. If you sent money, call your bank immediately. Choose what happened below.",
     bank: "Ask your bank to block suspicious payments. Use the number on the back of your card, never a number from a message.",
     account: "On a device you trust, open the official app yourself. Turn on two-step verification in the account settings.",
     device: "Keep Wi-Fi off on the affected phone. Use another phone to call your bank now and check for payments you didn’t make.",
@@ -74,7 +74,7 @@ const zh: Copy = {
     unsure: "向 ScamShield 查询",
   },
   instructions: {
-    choose: "请选择最符合您情况的一项。我们一步一步来。",
+    choose: "请先停止与对方联系。如果已转账，请立即致电银行。请选择您的情况。",
     bank: "请银行阻止可疑付款。请拨打银行卡背面的电话，切勿拨打信息里的号码。",
     account: "请用您信得过的设备，自己打开官方应用程序。在账号设置里开启两步验证。",
     device: "关掉这部手机的 Wi-Fi，保持断网。马上用另一部电话联系银行，核对是否有未经您同意的付款。",

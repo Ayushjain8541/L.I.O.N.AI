@@ -22,7 +22,6 @@ export default function CirclePage() {
       <main className="circle-main">
         <h1>{title}</h1>
         {ready && <CirclePanel circle={getCircle()} language={language} pushKey={process.env.NEXT_PUBLIC_CIRCLE_VAPID_KEY} />}
-        <a href={`/recovery#${language}`} rel="noreferrer">{zh ? "我被骗了" : "I’ve been scammed"}</a>
       </main>
     </>
   );

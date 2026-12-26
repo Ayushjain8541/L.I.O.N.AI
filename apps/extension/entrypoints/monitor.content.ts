@@ -1,4 +1,5 @@
 import { defineContentScript } from 'wxt/utils/define-content-script';
+import { mountLeo } from '../leo';
 import { visibleRequest } from '../check';
 import { protectDisclosures } from '../disclosure/protect';
 import { watchRoutines } from '../routines/monitor';
@@ -18,10 +19,12 @@ export default defineContentScript({
     const payment = protectPayment(({ incidentId, at }) =>
       chrome.runtime.sendMessage({ type: 'lion:cancelled', incidentId, at }));
     let latest = visibleRequest();
+    let scans = 1;
     let frame = 0;
     function check() {
       frame = 0;
       latest = visibleRequest();
+      scans++;
       disclosures.check();
       routines.check();
       payment?.check?.();
@@ -36,7 +39,9 @@ export default defineContentScript({
         'aria-label', 'aria-labelledby', 'placeholder', 'for', 'id', 'form', 'action', 'formaction',
         'method', 'formmethod', 'target', 'formtarget', 'enctype', 'formenctype', 'href'],
     });
+    const removeLeo = mountLeo();
     function stop() {
+      removeLeo();
       disclosures.stop();
       routines.stop();
       stopDeposit?.();
@@ -49,6 +54,7 @@ export default defineContentScript({
     function receive(message: { type: string; removed?: string[] }, _: chrome.runtime.MessageSender, respond: (value: unknown) => void) {
       if (message.type === 'lion:revoke' && message.removed?.includes(pattern)) stop();
       if (message.type === 'lion:reset-routines') routines.reset();
+      if (message.type === 'lion:monitor-stats') respond({ scans });
       if (message.type === 'lion:request') respond(frame ? visibleRequest() : latest);
     }
     chrome.runtime.onMessage.addListener(receive);

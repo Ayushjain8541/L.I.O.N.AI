@@ -2,6 +2,12 @@
 
 Read the [senior experience](../../docs/product/experience.md), [architecture](../../docs/product/architecture.md), [data boundary](../../docs/adr/0001-local-memory.md) and [decision authority](../../docs/adr/0002-decision-authority.md). Keep the popup quiet, bilingual and usable offline. A field is evidence of a request. It cannot establish a scam or certify safety.
 
+## Leo and site access
+
+`leo.ts` mounts the on-page companion with the granted monitor. The menu identifies the host and offers **Page summary** and **Ask L.I.O.N.**. The summary uses `visibleRequest()` and local category copy in `findings.ts`. It does not read out entered values or send a model request. The active top frame can ask the extension worker to open the toolbar popup. Revoking access removes the companion and stops site monitoring.
+
+The [shared Leo rig](../../packages/leo/CONTEXT.md) handles expressions. Keep disclosure and payment decisions in their respective modules. Test the menu, reduced motion, revocation and monitor counters in `tests/leo.spec.ts` and `tests/monitor.spec.ts`.
+
 ## Interfaces
 
 - [Judge replay](entrypoints/judge/CONTEXT.md): run `pnpm --filter @lion/extension judge` for the disposable local walkthrough. The private `judge.html` tab owns synthetic reset and comparisons. Keep its metrics and controls out of the popup and content scripts.
@@ -35,7 +41,7 @@ Start the [simulator](../demo/CONTEXT.md) with `pnpm --filter @lion/demo dev`. G
 
 See the [root setup and Chrome smoke test](../../README.md#run-the-chrome-extension). Run `pnpm --filter @lion/extension typecheck` and `pnpm --filter @lion/extension test`. For a focused run after building, use `pnpm --filter @lion/extension exec playwright test tests/popup.spec.ts`.
 
-To try a fictional message, open **Ask L.I.O.N. → Check an SMS** on an ordinary page. Paste “To claim CDC Vouchers, enter your bank details.” Check the caution, official guide and “Why?”. Use `tests/benefits.spec.ts` for the controlled site and sign-in comparisons. Never sign in to real services for tests.
+To try a fictional message, open the toolbar popup and select **Check an SMS** on an ordinary page. Paste “To claim CDC Vouchers, enter your bank details.” Check the caution, official guide and “Why?”. Use `tests/benefits.spec.ts` for the controlled site and sign-in comparisons. Never sign in to real services for tests.
 
 `tests/chrome.ts` provides a Playwright `test` fixture (`installed`), `openPopup(page)` for the real toolbar action and `grantSite(page)` for the English settings flow. Chrome’s extensions manager pre-approves the native permission dialog in the isolated profile. The extension must still request access. `launchExtension(profile)` supports restarting Chrome with the same disposable profile. Keep Playwright pinned: the harness uses Chrome for Testing’s DevTools extension commands and Playwright’s `PW_CHROMIUM_ATTACH_TO_OTHER` for popup targets. Use fictional inputs and assert visible outcomes and traffic.
 
