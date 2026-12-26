@@ -1,4 +1,4 @@
-import { leoPortrait } from '../../portrait';
+import { leoInWindow, leoPortrait } from '../../portrait';
 import { findings } from '../../findings';
 import { useEffect, useRef, useState } from 'react';
 import { visibleRequest, type Finding } from '../../check';
@@ -129,7 +129,8 @@ export function Home({ site, language, openSettings }: Props) {
 
   return (
     <main className="home">
-      <h1><span ref={leoPortrait} aria-hidden="true" data-mood={answer ? 'caution' : 'idle'} style={{display:"inline-block",flex:"none",width:50,height:50}}><img src="/icons/48.png" alt="" width="48" height="48" /></span> L.I.O.N.</h1>
+      <header className="overlook">
+      <h1><span className="window" aria-hidden="true"><span ref={leoInWindow} data-mood={answer ? 'caution' : 'idle'}><img src="/icons/48.png" alt="" width="48" height="48" /></span></span> L.I.O.N.</h1>
       <div className={'site-card' + (site?.monitoring ? ' connected' : '')}>
         <strong>{site?.monitoring ? (zh ? '正在后台检查' : 'Background checks on')
           : !site ? (zh ? '此页面不支持检查' : 'Page checks unavailable')
@@ -141,6 +142,7 @@ export function Home({ site, language, openSettings }: Props) {
           ? (zh ? '请刷新网页并重新打开扩展程序。' : 'Reload the page and reopen L.I.O.N.')
           : (zh ? '可在设置中允许后台检查。' : 'Allow background checks in Settings.')}</small>}
       </div>
+      </header>
       <button className="primary" autoFocus onClick={checkPage}>
         <svg aria-hidden="true" viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinejoin="round">
           <path d="M7 3h10a5 5 0 0 1 5 5v5a5 5 0 0 1-5 5h-6l-6 4v-4.4A5 5 0 0 1 2 13V8a5 5 0 0 1 5-5Z" />

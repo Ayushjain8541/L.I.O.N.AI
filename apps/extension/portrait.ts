@@ -2,7 +2,7 @@ import { mountPortrait } from '../../packages/leo/view';
 
 // The extension's manual pause applies to every extension surface. The companion
 // separately follows the user's OS-level motion preference.
-export function leoPortrait(node: HTMLSpanElement | null) {
+export function leoPortrait(node: HTMLSpanElement | null, bust = true) {
   return mountPortrait(node, pause => {
     let current = true;
     const change = (data: Record<string, chrome.storage.StorageChange>, area: string) => {
@@ -18,5 +18,9 @@ export function leoPortrait(node: HTMLSpanElement | null) {
       current = false;
       chrome.storage.onChanged.removeListener(change);
     };
-  });
+  }, bust);
+}
+
+export function leoInWindow(node: HTMLSpanElement | null) {
+  return leoPortrait(node, false);
 }
