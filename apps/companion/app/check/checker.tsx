@@ -125,7 +125,7 @@ export function Checker() {
   return <>
     <CompanionHeader companion mood={mood} language={language} onChange={setLanguage}/>
     <main className={home&&!submission?"landing":"journey"}>
-      <span className="companion" aria-hidden ref={leoCompanion} data-mood={mood}/>
+      <div className="leo-window" aria-hidden><span className="companion" ref={leoCompanion} data-mood={mood}/></div>
       {submission?<CheckResult language={language} submission={submission} onReaction={setReaction} onClear={()=>{reset();requestAnimationFrame(()=>input.current?.focus())}}/>:<>
         {!home&&<Button variant="ghost" onClick={()=>go(photo?previous:"home")}><ArrowLeft aria-hidden/>{t.back}</Button>}
         {home&&<>
@@ -133,13 +133,6 @@ export function Checker() {
 
             <div><h1 tabIndex={-1}>{t.hello}</h1><p>{t.intro}</p></div>
           </div>
-          <div className="paths" onFocus={()=>setAttentive(true)} onBlur={()=>setAttentive(false)}>{(Object.keys(paths) as (keyof typeof paths)[]).map(id=>{
-            const Icon=paths[id];
-            return <button key={id} disabled={!ready} onClick={()=>go(id)}>
-              <span><Icon size={30} aria-hidden/></span><ArrowRight aria-hidden/>
-              <strong>{t.titles[id]}</strong><small>{t.hints[id]}</small>
-            </button>
-          })}</div>
         </>}
         <section className="sheet">
           {home?<h2>{t.titles.home}</h2>:<h1 className="taskTitle" tabIndex={-1}>
@@ -180,6 +173,16 @@ export function Checker() {
           </div>
           <p id="privacy"><LockKeyhole aria-hidden size={20}/>{t.privacy}</p>
         </section>
+        {home&&<section className="guided">
+          <h2>{language==="en"?"Step-by-step help":"分步指引"}</h2>
+          <div className="paths" onFocus={()=>setAttentive(true)} onBlur={()=>setAttentive(false)}>{(Object.keys(paths) as (keyof typeof paths)[]).map(id=>{
+            const Icon=paths[id];
+            return <button key={id} disabled={!ready} onClick={()=>go(id)}>
+              <span><Icon size={26} aria-hidden/></span><ArrowRight aria-hidden/>
+              <strong>{t.titles[id]}</strong><small>{t.hints[id]}</small>
+            </button>
+          })}</div>
+        </section>}
         <div className="under"><details><summary>{t.why}</summary><p>{t.detail}</p></details><CircleLink language={language}/></div>
       </>}
     </main>

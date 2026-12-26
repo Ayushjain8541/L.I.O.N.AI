@@ -1,11 +1,12 @@
 @import "../../../../packages/leo/theme.css";
 :root {
+  --lion-green: #114e46;
+  --lion-radius: 8px;
   color: var(--lion-ink);
-  background: var(--lion-paper);
+  background: #fbfaf4;
   font: 18px/1.45 -apple-system, BlinkMacSystemFont, system-ui, sans-serif;
   overflow-wrap: anywhere;
 }
-
 * { box-sizing: border-box; }
 body { width: 390px; max-width: 100%; margin: 0; font: inherit; }
 main { padding: 24px 24px 14px; }
@@ -51,7 +52,7 @@ select { display: block; width: 100%; margin-top: 8px; }
 section { padding: 18px 0 10px; }
 a.primary { border-radius: var(--lion-radius); text-align: center; padding: 8px 14px; }
 summary { cursor: pointer; min-height: 48px; padding-top: 10px; font-weight: 600; }
-details { margin-top: 10px; }
+details { margin-top: 16px; }
 .choices { margin: 18px 0; display: flex; flex-wrap: wrap; gap: 12px; }
 input[type=password] { margin-bottom: 16px; }
 input[type=password], textarea {
@@ -59,169 +60,102 @@ input[type=password], textarea {
   width: 100%; resize: vertical; padding: 10px; font: inherit; color: inherit;
 }
 
-.home nav button { --symbol:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' stroke='black' fill='none' stroke-width='1.7' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M3 4h18v13H9l-6 4zM7 9h10M7 13h6'/%3E%3C/svg%3E"); }
-.home nav a { --symbol:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' stroke='black' fill='none' stroke-width='1.7' stroke-linecap='round'%3E%3Crect x='2' y='3' width='20' height='18' rx='4'/%3E%3Ccircle cx='8' cy='9' r='2'/%3E%3Cpath d='m3 18 6-5 3 3 4-5 6 6'/%3E%3C/svg%3E"); }
-.home nav a:last-child { --symbol:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' stroke='black' fill='none' stroke-width='1.7' stroke-linecap='round'%3E%3Cpath d='M12 21 3 12C-2 5 7-1 12 6 17-1 26 5 21 12Z'/%3E%3C/svg%3E"); }
-
-/* Chrome draws the outside of the popup. Keep the inset surface and its shadow
-   inside the viewport, including when the user enlarges text. */
-:root:has(.home) { background: #e9ebe6; }
-body:has(.home) { width: 424px; padding: 10px; }
-.home {
-  --forest: var(--lion-green);
-  --ink: var(--lion-ink);
-  --muted: var(--lion-muted);
-  --edge: var(--lion-edge);
-  --row: 18px;
-  background: var(--lion-paper);
-  border: 1px solid #fffefa;
-  border-radius: 32px;
-  padding: 22px 23px 13px;
-  box-shadow: 0 3px 11px #24362f15, 0 1px 3px #24362f0d;
-  color: var(--ink);
-  letter-spacing: -.012em;
+/* Leo shares the status area. Chrome supplies the outer frame. */
+body:has(.home) { width: 424px; }
+.home { --gutter: 22px; padding: 0 var(--gutter) 8px; letter-spacing: -.012em; }
+.overlook {
+  position: relative;
+  background: #123f3b;
+  color: #fff5d9;
+  margin: 0 calc(-1 * var(--gutter)) 18px;
+  padding: 17px 148px 19px var(--gutter);
+  min-height: 148px;
 }
-.home h1 {
-  gap: 13px;
-  margin: 0 0 21px 3px;
-  color: #203e34;
-  font-size: 1.52rem;
-  font-weight: 700;
-  letter-spacing: -.035em;
+.overlook h1 { margin: 0 0 12px; font-size: 1.1rem; letter-spacing: -.025em; }
+.window {
+  position: absolute;
+  right: 18px;
+  bottom: 0;
+  width: 120px;
+  height: 119px;
+  overflow: hidden;
+  background: url("../../../../packages/leo/window.svg") center top / cover;
+  border-radius: 60px 60px 0 0;
 }
-.site-card {
-  background: #eeeee8;
-  border-radius: 21px;
-  padding: 16px var(--row);
-  margin-bottom: 17px;
-}
-.site-card.connected { background: #e0ebe2; }
-.site-card strong {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  font-size: 1.07rem;
-  font-weight: 630;
-  letter-spacing: -.022em;
-  line-height: 1.35;
-}
-.site-card strong::before {
-  content: '';
-  flex: none;
-  width: 9px;
-  height: 9px;
-  border-radius: 50%;
-  background: #787b6a;
-  box-shadow: 0 0 0 4px #75786810;
-}
-.connected strong::before { background: #317255; box-shadow: 0 0 0 4px #34795816; }
+.window [data-mood] { display: block; width: 76px; height: 83px; margin: 34px auto 0; }
+.site-card strong { display: block; font-size: 1.04rem; font-weight: 560; line-height: 1.35; }
 .site-card p, .site-card small {
   display: block;
   margin: 5px 0 0;
-  color: #40594d;
+  color: #d7eae2;
   font-size: .94rem;
   line-height: 1.4;
 }
-.home .primary {
-  min-height: 58px;
-  border-radius: 12px;
-  background: var(--forest);
-  box-shadow: none;
-  font-size: 1.12rem;
-  font-weight: 610;
-  letter-spacing: -.015em;
-}
-.home .primary:hover { background: #174838; }
-.home .primary:active { background: #123d30; box-shadow: none; }
-/* Keep keyboard activation on launch. Show the ring when navigating by key. */
+.home .primary { min-height: 54px; font-size: 1.05rem; }
+.home .answer { background: #e9eee7; padding: 16px; border: 0; border-radius: 6px; }
 :root:not(.keyboard) .home .primary:focus-visible { outline: none; }
-.home nav {
-  margin-top: 16px;
-  display:grid;gap:8px;
-}
+.home nav { margin-top: 8px; }
 .home nav > * {
   display: flex;
   align-items: center;
-  width: 100%;
-  min-height: 58px;
-  position: relative;
-  color: var(--ink);
-  font-size: 1rem;
-  font-weight: 540;
-  letter-spacing: -.016em;
+  justify-content: space-between;
   text-align: start;
+  width: 100%;
+  gap: 12px;
+  min-height: 52px;
+  padding: 10px 3px;
+  font-weight: 540;
+  letter-spacing: -.01em;
+  color: var(--lion-ink);
   text-decoration: none;
   border: 0;
-  gap: 13px;
-  padding: 11px var(--row);
-  background:white; border:1px solid var(--edge); border-radius:16px; box-shadow:var(--lion-shadow);
-}
-.home nav > *::before {
-  content: '';
-  width: 22px;
-  height: 22px;
-  flex: none;
-  background: #466859;
-  mask: var(--symbol) center/contain no-repeat;
+  border-bottom: 1px solid #c9d4cb;
+  border-radius: 0;
 }
 .home nav > *::after {
-  content: '';
+  content: "";
   flex: none;
   width: 7px;
   height: 7px;
-  margin: 0 3px 0 auto;
-  border-top: 1.8px solid #70847a;
-  border-right: 1.8px solid #70847a;
+  margin-right: 3px;
+  border-top: 2px solid #48645d;
+  border-right: 2px solid #48645d;
   transform: rotate(45deg);
 }
-.home nav > *:hover, .home footer > *:hover { background-color: #edf1eb; }
-.home footer {
-  margin: 12px 0 0;
-  border: 0;
-  padding: 0;
-  gap: 4px;
+/* The two links open separate tabs. */
+.home nav > a::after {
+  width: 10px;
+  height: 10px;
+  transform: none;
+  background: linear-gradient(135deg, transparent 44%, #48645d 44% 56%, transparent 56%);
 }
+.home nav > *:hover, .home footer > *:hover { background-color: #edf1eb; }
+.home footer { margin-top: 6px; padding: 0; border: 0; gap: 4px; }
 .home footer > * {
   display: inline-flex;
   align-items: center;
-  gap: 7px;
-  padding: 6px;
-  border-radius: 12px;
-  font-size: .95rem;
+  gap: 6px;
+  padding: 4px 2px;
+  border-radius: 4px;
+  font-size: .94rem;
   font-weight: 540;
-  color: var(--muted);
+  color: var(--lion-muted);
   text-decoration: none;
 }
 .home footer svg, .home .primary svg { flex: none; }
-.home footer a { color: #714538; }
-.home footer a:hover { text-decoration: underline; text-decoration-thickness: 1px; }
-.home .answer { background: #e9eee7; padding: 16px; border: 0; border-radius: 18px; }
-@media (max-width: 350px) {
-  body:has(.home) { padding: 5px; }
-  .home { padding: 16px 13px 10px; --row: 12px; }
-  .home nav > * { gap: 8px; }
-}
-@media (max-width: 265px) {
-  .home nav > *::before, .home footer svg { display: none; }
-  .home nav > * + * { background-position: center top; background-size: 90% 1px; }
+.home footer a { color: #883828; }
+.home footer a:hover { text-decoration: underline; }
+@media (max-width: 355px) {
+  .home { --gutter: 14px; }
+  .overlook { padding-right: var(--gutter); min-height: 0; }
+  .overlook h1 { min-height: 44px; }
+  .window { background: none; width: 44px; height: 44px; top: 16px; right: 14px; border-radius: 0; }
+  .window [data-mood] { width: 100%; height: 100%; margin: 0; }
 }
 @media (forced-colors: active) {
   .home .primary, .home nav, .site-card { border: 1px solid ButtonText; }
   :root:not(.keyboard) .home .primary:focus-visible { outline: 3px solid Highlight; }
 }
-
-/* Short browser windows have less room below the toolbar. */
-@media (max-height: 545px) and (min-width: 351px) {
-  body:has(.home) { padding-block: 8px; }
-  .home { padding-block: 17px 8px; }
-  .home h1 { margin-bottom: 15px; }
-  .site-card { padding-block: 13px; margin-bottom: 13px; }
-  .home .primary { min-height: 55px; }
-  .home nav { margin-top: 15px; }
-  .home nav > * { min-height: 54px; }
-  .home footer { margin-top: 6px; }
-  .home:has(.site-card small) { padding-top: 12px; }
-  .home:has(.site-card small) h1 { margin-bottom: 10px; }
-  .home:has(.site-card small) nav > * { min-height: 50px; }
-  .site-card:has(small) { padding-block: 10px; }
+@media (prefers-reduced-motion: no-preference) {
+  .home :is(button,a) { transition: background-color 200ms cubic-bezier(.2,.8,.2,1); }
 }
