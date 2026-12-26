@@ -60,11 +60,21 @@ input[type=password], textarea {
   width: 100%; resize: vertical; padding: 10px; font: inherit; color: inherit;
 }
 
-/* Leo shares the status area. Chrome supplies the outer frame. */
-body:has(.home) { width: 424px; }
-.home { --gutter: 22px; padding: 0 var(--gutter) 8px; letter-spacing: -.012em; }
+/* Chrome owns the native frame. Inset the surface so all four corners show. */
+:root:has(.home) { background: #e9ebe6; }
+body:has(.home) { width: 424px; padding: 8px; }
+.home {
+  --gutter: 20px;
+  --corner: 28px;
+  padding: 0 var(--gutter) 8px;
+  background: #fbfaf4;
+  border-radius: var(--corner);
+  box-shadow: 0 2px 6px #17382c18;
+  letter-spacing: -.012em;
+}
 .overlook {
   position: relative;
+  border-radius: var(--corner) var(--corner) 0 0;
   background: #123f3b;
   color: #fff5d9;
   margin: 0 calc(-1 * var(--gutter)) 18px;
