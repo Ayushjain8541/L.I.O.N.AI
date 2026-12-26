@@ -56,7 +56,7 @@ async function observe(key: string, origin: string, bill?: Bill, order?: Referen
 }
 
 export type PaymentDecision =
-  | { outcome: 'quiet'; expiresAt?: number; tentative?: Purchase }
+  | { outcome: 'quiet'; expiresAt?: number; tentative?: Purchase; matched?: Purchase }
   | { outcome: 'unlinked'; language: Language; scope: string }
   | { outcome: 'clarify'; language: Language; expiresAt: number }
   | { outcome: 'guidance'; view: Guidance }
@@ -164,7 +164,11 @@ export async function assessInstalment(
     return { outcome: 'guidance', view };
   }
   if (!purchase) return insufficient;
-  if (stage === 'review') return { outcome: 'quiet', expiresAt, tentative: proposal };
+  if (stage === 'review') {
+    // A quiet review alone is not proof of a match. Only report locally linked evidence.
+    const matched = purchase === 'order' || sameRecipient ? purchase : undefined;
+    return { outcome: 'quiet', expiresAt, tentative: proposal, matched };
+  }
   if (purchase === 'order') {
     void recordPaymentCheck('separateOrder');
     return { outcome: 'quiet' };

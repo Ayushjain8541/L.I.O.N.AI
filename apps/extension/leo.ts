@@ -12,6 +12,11 @@ export function leoDialog(dialog: HTMLDialogElement, guide?: HTMLElement) {
   changes.dispatchEvent(new Event('change'));
 }
 
+type Match = 'order' | 'instalment';
+export function leoMatch(match?: Match) {
+  changes.dispatchEvent(new CustomEvent('payment-match', {detail: match}));
+}
+
 export function mountLeo() {
   const host = document.createElement('div');
   const root = host.attachShadow({mode:'closed'});
@@ -58,7 +63,11 @@ export function mountLeo() {
   pet.setAttribute('aria-controls',menu.id);
   menu.hidden = true;
   box.hidden = true;
-  box.append(pet,menu);
+  const notice = document.createElement('div');
+  notice.className = 'payment-match';
+  notice.setAttribute('role','status');
+  notice.hidden = true;
+  box.append(pet,menu,notice);
   root.append(box);
   const abort = new AbortController();
   const {signal} = abort;
@@ -68,6 +77,44 @@ export function mountLeo() {
   let jump: Animation | undefined;
   let drag: {id:number; dx:number; dy:number; moved:boolean} | undefined;
   const t = (en:string,cn:string) => zh ? cn : en;
+  let match: Match | undefined;
+  let dismissTimer = 0;
+  function dismissMatch() {
+    clearTimeout(dismissTimer);
+    match = undefined;
+    notice.hidden = true;
+    if (intent === 'safe') { intent = 'idle'; express(); }
+  }
+  function showMatch() {
+    if (!match || !ready || document.hidden || box.hidden || !menu.hidden || drag || !notice.hidden) return;
+    rest();
+    const order = match === 'order';
+    const title = document.createElement('strong');
+    title.textContent = order ? t('Order matched','订单相符') : t('Recipient matched','收款人相符');
+    notice.replaceChildren(title, order
+      ? t('The seller and invoice match your appliance order.', '卖家和发票与您的电器订单相符。')
+      : t('The recipient matches your renovation agreement.', '收款人与您的装修合同相符。'));
+    notice.hidden = false;
+    const left = Math.max(12, Math.min(innerWidth - notice.offsetWidth - 12, x + size/2 - notice.offsetWidth/2));
+    notice.style.left = left - x + 'px';
+    notice.style.setProperty('--tip', x + size/2 - left + 'px');
+    notice.style.bottom = size + 12 + 'px';
+    const rect = notice.getBoundingClientRect();
+    const pay = document.querySelector('main form button')?.getBoundingClientRect();
+    if (rect.top < 8 || (pay && rect.left < pay.right && rect.right > pay.left && rect.bottom > pay.top && rect.top < pay.bottom)) {
+      dismissMatch();
+      return;
+    }
+    intent = 'safe';
+    express();
+    dismissTimer = window.setTimeout(dismissMatch, 9000);
+  }
+  changes.addEventListener('payment-match', event => {
+    dismissMatch();
+    match = (event as CustomEvent<Match>).detail;
+    showMatch();
+  }, {signal});
+  document.addEventListener('visibilitychange', showMatch, {signal});
   function position(left:number,top:number) {
     x = Math.max(8,Math.min(innerWidth-size-8,left));
     y = Math.max(8,Math.min(innerHeight-size-8,top));
@@ -85,6 +132,7 @@ export function mountLeo() {
     jump = undefined;
   }
   function shut() {
+    dismissMatch();
     menu.hidden = true;
     pet.setAttribute('aria-expanded','false');
     intent='idle';
@@ -122,7 +170,7 @@ export function mountLeo() {
   }
   function patrol() {
     if (!host.isConnected || !ready || paused || pinned || reduce.matches || document.hidden || box.hidden ||
-        !menu.hidden || drag || pet.matches(':hover,:focus') || innerWidth<850 || document.fullscreenElement) return;
+        !notice.hidden || !menu.hidden || drag || pet.matches(':hover,:focus') || innerWidth<850 || document.fullscreenElement) return;
     const next=y>innerHeight-size-45 ? y-64 : innerHeight-size-18;
     // Stay within the side gutter. Never hop across a payment form.
     for (let row=Math.min(next,y)-12; row<Math.max(next,y)+size; row+=14) {
@@ -139,6 +187,7 @@ export function mountLeo() {
     menu.append(button);return button;
   }
   function talk() {
+    dismissMatch();
     rest();
     if (!menu.hidden) {shut();return;}
     // Keep the feet fixed when there is room for the speech bubble.
@@ -226,7 +275,9 @@ export function mountLeo() {
   void Promise.all([chrome.runtime.sendMessage({type:'lion:language'}),chrome.storage.local.get('leoPaused')]).then(([language,prefs])=>{
     if(signal.aborted)return;
     zh=language==='zh-Hans';paused=!!prefs.leoPaused;ready=true;
+    const pendingMatch = match;
     document.documentElement.append(host);reset();sync();
+    match = pendingMatch;showMatch();
   }).catch(()=>{});
-  return ()=>{abort.abort();rig.destroy();clearTimeout(recovery);rest();clearTimeout(firstStep);clearInterval(timer);chrome.storage.onChanged.removeListener(settings);host.remove()};
+  return ()=>{clearTimeout(dismissTimer);abort.abort();rig.destroy();clearTimeout(recovery);rest();clearTimeout(firstStep);clearInterval(timer);chrome.storage.onChanged.removeListener(settings);host.remove()};
 }

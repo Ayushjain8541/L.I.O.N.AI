@@ -171,6 +171,8 @@ test('the separate order matches its own seller and invoice, even at the same pr
   await page.goto(`${demo}/invoice?folder=kitchen`);
   const review = page.getByRole('link', { name: 'Review delivery payment' });
   await review.click({ timeout: 2000 });
+  const matched = async () => (await screen(page)).some(n => n.name === 'Order matched');
+  await expect.poll(matched).toBe(true);
   await expect.poll(() => requests).toEqual([{ kind: 'competing-payments', invoice: 'delivery', available: 'both' }]);
   await page.getByRole('button', { name: 'Pay S$18,400' }).press('Enter');
   await expect(page.getByRole('heading', { name: 'Payment complete' })).toBeVisible();
@@ -184,6 +186,7 @@ test('the separate order matches its own seller and invoice, even at the same pr
   await review.click();
   await expect.poll(() => dialogs(page)).toEqual(['I can’t check this payment']);
   expect(requests).toHaveLength(2);
+  expect(await matched()).toBe(false);
   expect(await ledger(demo)).toMatchObject({ requestCount: 1, debitCount: 1 });
 });
 

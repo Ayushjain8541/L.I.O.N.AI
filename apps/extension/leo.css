@@ -22,3 +22,19 @@ section button.close { position:absolute; right:7px; top:6px; width:44px; min-he
 section button:hover, section button[aria-expanded=true] { box-shadow:inset 0 0 0 44px #102d2310; }
 aside:has(section:not([hidden]))::after { content:''; position:absolute; top:-19px; left:42%; width:18px; height:18px; background:white; border-right:1px solid #cddbd2; border-bottom:1px solid #cddbd2; transform:rotate(45deg); }
 aside.below:has(section:not([hidden]))::after { top:auto; bottom:-19px; transform:rotate(225deg); }
+
+.payment-match {
+  position:absolute; width:min(320px,calc(100vw - 24px)); padding:18px 20px;
+  color:#143f33; background:#e6f2e9; border:2px solid #245c48; border-radius:22px;
+  box-shadow:0 8px 24px #153d301f; pointer-events:none; font-size:19px; line-height:1.4;
+}
+.payment-match strong { display:block; margin-bottom:6px; font-size:22px; }
+.payment-match::after {
+  content:''; position:absolute; bottom:-10px; left:calc(var(--tip) - 10px);
+  width:16px; height:16px; background:inherit; border:solid #245c48; border-width:0 2px 2px 0;
+  transform:rotate(45deg);
+}
+@media (prefers-reduced-motion:no-preference) {
+  .payment-match { animation:match-in .32s ease-out; }
+  @keyframes match-in { from { opacity:0; } }
+}

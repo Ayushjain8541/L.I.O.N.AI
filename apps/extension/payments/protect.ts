@@ -1,3 +1,4 @@
+import { leoMatch } from '../leo';
 import { isSimulator, visible } from '../commitments/deposit';
 import { clarify } from '../clarification/question';
 import { isReview, readBill, readOrder, readPayment } from './bill';
@@ -83,6 +84,7 @@ export function protectPayment(onCancelled?: (incident: CancelledPayment) => Pro
   let acknowledgement: { scope: string; until: number } | undefined;
   let expiry: number | undefined;
   function invalidate() {
+    leoMatch();
     clearTimeout(expiry);
     tentative = undefined;
     acknowledgement = undefined;
@@ -95,7 +97,12 @@ export function protectPayment(onCancelled?: (incident: CancelledPayment) => Pro
     if ((result?.outcome === 'quiet' || result?.outcome === 'clarify') && result.expiresAt) {
       expiry = window.setTimeout(refresh, Math.max(1, result.expiresAt - Date.now()));
     }
-    if (result?.outcome === 'quiet') tentative = result.tentative;
+    if (result?.outcome === 'quiet') {
+      tentative = result.tentative;
+      if (result.matched && result.expiresAt && result.expiresAt > Date.now()) {
+        leoMatch(result.matched);
+      }
+    }
     if (result?.outcome === 'clarify') {
       close = clarify(result.language, 'renovation', bill.amountSgd, async answer => {
         if (answer === 'dismissed') return 'quiet';
@@ -195,6 +202,7 @@ export function protectPayment(onCancelled?: (incident: CancelledPayment) => Pro
     const checked = sameAction(form, submitter) && observed === JSON.stringify(bill) ? acknowledgement : undefined;
     acknowledgement = undefined;
     clearTimeout(expiry);
+    leoMatch();
     attempted = form;
     close?.();
     const deadline = performance.now() + checkLimitMs;
