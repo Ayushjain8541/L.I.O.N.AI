@@ -2,7 +2,7 @@ import { BlobPreconditionFailedError, get, put } from '@vercel/blob';
 import { boundedResponse } from '#contract';
 
 const counter = 'lion-ai-attempts.txt';
-const limit = 10;
+const limit = 20;
 
 // One private counter for the whole demo, across cold starts and deployments.
 // Only the operator can initialise it. A lost response never refunds a slot.

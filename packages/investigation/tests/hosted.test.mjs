@@ -28,7 +28,7 @@ test('only a successful conditional reservation permits one paid attempt, even o
   t.mock.method(globalThis, 'fetch', async (url, init) => {
     if (String(url) === 'https://api.openai.com/v1/chat/completions') {
       ++calls;
-      assert.equal(stored, '10');
+      assert.equal(stored, '20');
       assert.equal(new Headers(init.headers).get('authorization'), 'Bearer fake-provider-key');
       assert.ok(!init.body.includes(pass));
       // Even if the provider fails, its attempt must remain spent.
@@ -38,28 +38,28 @@ test('only a successful conditional reservation permits one paid attempt, even o
       ++reads;
       assert.match(String(url), /private\.blob\.vercel-storage\.com\/lion-ai-attempts\.txt\?cache=0/);
       if (stored === null) return new Response('', { status: 404 });
-      return new Response(stored, { headers: { etag: '"version-9"' } });
+      return new Response(stored, { headers: { etag: '"version-19"' } });
     }
     assert.equal(init.method, 'PUT');
-    assert.equal(new Headers(init.headers).get('x-if-match'), '"version-9"');
+    assert.equal(new Headers(init.headers).get('x-if-match'), '"version-19"');
     const value = await new Response(init.body).text();
     writes.push(value);
     if (conflict) return Response.json({ error: { code: 'precondition_failed' } }, { status: 412 });
     stored = value;
-    return Response.json({ pathname: 'lion-ai-attempts.txt', etag: '"version-10"' });
+    return Response.json({ pathname: 'lion-ai-attempts.txt', etag: '"version-20"' });
   });
   assert.equal((await post('bad')).status, 403);
   assert.equal(reads, 0);
   assert.equal((await post()).status, 503);
   stored = 'corrupt';
   assert.equal((await post()).status, 503);
-  stored = '9';
+  stored = '19';
   conflict = true;
   assert.equal((await post()).status, 429);
   assert.equal(calls, 0);
   conflict = false;
   assert.equal((await post()).status, 502);
   assert.equal((await post()).status, 429);
-  assert.deepEqual(writes, ['10', '10']);
+  assert.deepEqual(writes, ['20', '20']);
   assert.equal(calls, 1);
 });

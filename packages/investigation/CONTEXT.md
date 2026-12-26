@@ -38,7 +38,7 @@ In the extension, enable **Settings → Allow AI checks**. On an ordinary page c
 5. Build Chrome with `WXT_AI_ORIGIN` set to the trusted HTTPS origin. The popup asks for consent and the pass once per browser session. A different unpacked path can change the extension ID. See [installed checks](../../apps/extension/investigation-tests/CONTEXT.md).
 6. For [team recordings](../../RECORDING.md), optionally set Production `LION_AI_RECORDING_ID` to `recordingId` from [the portable build](../../apps/extension/recording.ts), alongside the primary ID. Issue a separate pass using the recording ID in step 4. The manifest key is public and identifies the build across folders. Each pass works only with its own origin; both draw from the same counter. To withdraw recording access, remove the optional setting, redeploy and retire previous deployment URLs.
 
-The shared limit is **10 attempts total** across the demo, including unsuccessful provider calls. Each conditional write requires the previous counter's ETag. A redeploy does not replenish the budget. Only authorise a fresh budget after reviewing usage. This is a private demonstration setup; a public rollout needs per-user access and quotas.
+The shared limit is **20 attempts total** across the demo, including unsuccessful provider calls. Each conditional write requires the previous counter's ETag. A redeploy does not replenish the budget. Only authorise a fresh budget after reviewing usage. This is a private demonstration setup; a public rollout needs per-user access and quotas.
 
 ## Verification
 
