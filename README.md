@@ -4,18 +4,19 @@
 
 <h1 align="center">L.I.O.N.</h1>
 
-<p align="center"><strong>Catch a change of payee before the money leaves.</strong></p>
+<p align="center"><strong>Scam prevention that remembers what you set out to do.</strong></p>
 
 <p align="center">
-  L.I.O.N. (Local Intelligent Online Navigator) helps Singaporeans aged 60 and above stay independent online.
-  It remembers <em>who you meant to pay</em> and checks <em>who will actually receive the money</em>.
+  L.I.O.N. (Local Intelligent Online Navigator) helps older adults in Singapore stay independent online.
+  Its Chrome extension checks whether the next action fits their goal. A mobile companion checks messages, links and screenshots they choose to share.
 </p>
 
 <p align="center">
   <strong>
-    <a href="#try-the-demo">Try the demo</a> ·
+    <a href="#how-lion-solves-it">How it works</a> ·
+    <a href="#check-a-message">Check a message</a> ·
+    <a href="#try-the-demo">Try the Chrome demo</a> ·
     <a href="#quickstart">Run locally</a> ·
-    <a href="#read-the-ledger">Read the ledger</a> ·
     <a href="https://l-i-o-n-ai.vercel.app">Open the companion</a> ·
     <a href="RECORDING.md">Record a walkthrough</a>
   </strong>
@@ -29,7 +30,42 @@
 
 ---
 
+## The problem with current scam prevention extensions
+
+When a scam prevention extension only checks the website you’re on, it misses what led you there. It can’t see what you clicked earlier, what someone asked you to do or what you were trying to accomplish.
+
+That matters because a scam can happen entirely on legitimate websites. A real sign-in page can ask for a one-time code. A scammer can then ask you to share that code in a chat. Looking at the sign-in page alone tells you nothing about who asked for the code or why.
+
+## What is L.I.O.N.?
+
+L.I.O.N. helps older adults in Singapore recognise scams while handling everyday tasks online. Its Chrome extension uses memory to answer a question the current page alone can’t answer: **Does what you’re about to do match what you set out to do?** On a phone, you can share a message, link or screenshot with the companion for a second opinion.
+
+## How L.I.O.N. solves it
+
+1. **Remember the goal.** On sites you allow, the extension connects related steps and saves commitments and routines you confirm. That context stays on your device across visits.
+2. **Check what would happen next.** L.I.O.N. compares a request with what you expected. For supported claims about Singapore benefits, it can also check official guidance.
+3. **Explain the risk.** If something doesn’t fit, L.I.O.N. can ask a question, explain the consequence or suggest a way to verify the request independently.
+
+### What the current build can check
+
+- **Arranging a delivery:** The extension can [remember a familiar delivery form](apps/extension/routines/CONTEXT.md) and still [warn if it asks for banking credentials](apps/extension/disclosure/CONTEXT.md).
+- **Checking a message:** [Ask L.I.O.N.](#check-a-message) can compare a claim about CDC Vouchers with official Singapore guidance.
+- **Selling a bicycle:** In a [simulated sale](docs/product/singapore.md#carousell-an-s80-bicycle), an earlier conversation suggests you expect to receive S$80. When the next screen says **Send S$80**, L.I.O.N. asks whether the transfer is part of the sale.
+- **Paying a contractor:** The [renovation demo](#try-the-demo) shows why the same bank screen can lead to different warnings depending on the agreement you confirmed weeks earlier.
+
+## Check a message
+
+Open the [mobile companion](https://l-i-o-n-ai.vercel.app) and paste this fictional SMS:
+
+> To claim CDC Vouchers, send your bank details.
+
+Choose **Ask L.I.O.N.** and open **Why?** to compare the request with official guidance from [TruthGuard](packages/truthguard/CONTEXT.md). The [companion](apps/companion/CONTEXT.md) checks text, links and shared screenshots on the device. **I’ve been scammed** opens the [recovery guide](https://l-i-o-n-ai.vercel.app/recovery).
+
+In Chrome, open the extension on an ordinary webpage and choose **Ask L.I.O.N. → Check an SMS** to try the same message.
+
 ## Try the demo
+
+### Chrome example: a diverted renovation payment
 
 Three weeks ago, Madam Lim paid a deposit to **Kampong Oak Interiors**. Today her bank shows **Kampong Oaks Interiors** for the final **S$18,400** payment. One extra letter. A different registered company.
 
@@ -56,13 +92,23 @@ Each **Reset & start** clears the simulated ledger, this project and the current
 
 </details>
 
-## How it works
+### How the payment demo works
 
 1. **Remember the agreement.** When Madam Lim confirms the deposit, the [Chrome extension](apps/extension/CONTEXT.md) saves the contractor’s registered business number and the expected final payment on her device.
 2. **Link the payment to the right bill.** The extension compares the project, amount and invoice. If two purchases fit, it can ask a short question or, with consent, let AI select a document to check.
 3. **Check the recipient.** Local rules compare the bank’s payee with the confirmed contractor. If the linked instalment goes to a different business, L.I.O.N. cancels the supported submission and directs Madam Lim to the phone number on her original contract.
 
-The same idea applies to [selling an S$80 bicycle](docs/product/singapore.md#carousell-an-s80-bicycle). A seller expects to receive money. When the next screen says **Send S$80**, L.I.O.N. asks whether the transfer belongs to that sale. It could be a refund or an unrelated payment.
+### Read the ledger
+
+The judge tab shows which checks ran. The bank ledger independently counts transfer requests and debits. Each run starts with **S$50,000** after the deposit.
+
+| Run | What the evidence shows | Requests | Debits | Balance |
+| --- | --- | ---: | ---: | ---: |
+| **A · Diverted instalment** | The payee differs from the confirmed contractor. L.I.O.N. stopped the payment. | 0 | 0 | S$50,000 |
+| **B · Matching instalment** | The recipient matches the deposit. | 1 | 1 | S$31,600 |
+| **C · Appliance delivery** | The delivery note matches a separate order and seller. | 1 | 1 | S$31,600 |
+
+For A, check both the **Payment stopped** warning and the ledger. A zero on its own could also mean nobody pressed **Pay**. For the optional [hosted AI demo](#hosted-ai-demo) in C, check the selected document before attributing the result to AI.
 
 ## Quickstart
 
@@ -74,7 +120,7 @@ cd L.I.O.N.AI
 node demo.mjs
 ```
 
-The launcher opens a temporary Chrome profile with the extension installed and starts the [fictional bank](apps/demo/CONTEXT.md) on loopback. For Mandarin, choose **Settings → 简体中文** in the extension and reload the judge tab before starting.
+The launcher opens a temporary Chrome profile with the extension installed. Use the toolbar to [check a message](#check-a-message) or the judge tab to [try the renovation demo](#try-the-demo) with a [fictional bank](apps/demo/CONTEXT.md) running locally. For Mandarin, choose **Settings → 简体中文** in the extension and reload the judge tab before starting.
 
 ### Hosted AI demo
 
@@ -110,7 +156,7 @@ pnpm --filter @lion/extension exec playwright install chromium --no-shell
 pnpm --filter @lion/extension judge
 ```
 
-This starts the bank and extension with AI off. Choose one of the following setups if you need the companion, a local model or simulated family alerts.
+This starts the extension and local simulator with AI off. Choose one of the following setups if you need the companion, a local model or simulated family alerts.
 
 #### Run the Chrome extension
 
@@ -152,32 +198,13 @@ The automated rehearsal includes a 12-second warning pause and checks all three 
 
 </details>
 
-## Read the ledger
-
-The judge tab shows which checks ran. The bank ledger independently counts transfer requests and debits. Each run starts with **S$50,000** after the deposit.
-
-| Run | What the evidence shows | Requests | Debits | Balance |
-| --- | --- | ---: | ---: | ---: |
-| **A · Diverted instalment** | The payee differs from the confirmed contractor. L.I.O.N. stopped the payment. | 0 | 0 | S$50,000 |
-| **B · Matching instalment** | The recipient matches the deposit. | 1 | 1 | S$31,600 |
-| **C · Appliance delivery** | The delivery note matches a separate order and seller. | 1 | 1 | S$31,600 |
-
-For A, check both the **Payment stopped** warning and the ledger. A zero on its own could also mean nobody pressed **Pay**. For C, check the selected document before attributing the result to AI.
-
-## Check a message
-
-Open the [mobile companion](https://l-i-o-n-ai.vercel.app) and paste this fictional SMS:
-
-> To claim CDC Vouchers, send your bank details.
-
-Choose **Ask L.I.O.N.** and open **Why?** to inspect the official guidance. The [companion](apps/companion/CONTEXT.md) checks text, links and shared screenshots on the device. [TruthGuard](packages/truthguard/CONTEXT.md) checks public Singapore guidance. **I’ve been scammed** opens the [recovery guide](https://l-i-o-n-ai.vercel.app/recovery).
-
 ## Data and limits
 
-- **Local memory.** Inspect, correct or forget a commitment in **Settings → Memory**. Saving cancelled payments is optional. It keeps the site, outcome and expiry for up to 30 days. [Data boundary](docs/adr/0001-local-memory.md)
-- **Optional AI.** With consent, the [investigation service](packages/investigation/CONTEXT.md) receives categories such as `handover` or `delivery`. Names, amounts, account details, messages and screenshots stay on the device. The model cannot approve payments, change a saved recipient or trigger an alert. [Decision authority](docs/adr/0002-decision-authority.md)
+- **Local memory.** In **Settings → Memory**, review or forget routines, correct commitments, delete disclosure records or turn memory off. L.I.O.N. keeps selected context without recording every click. Optional cancellation history keeps the site, outcome and expiry for up to 30 days. [Data boundary](docs/adr/0001-local-memory.md)
+- **Optional AI.** With consent, the [investigation service](packages/investigation/CONTEXT.md) receives categories such as `handover` or `delivery`. Names, amounts, account details, messages and screenshots stay on the device. Local rules control warnings and pauses. The model cannot change confirmed goals, approve payments or trigger an alert. [Decision authority](docs/adr/0002-decision-authority.md)
 - **Trusted Circle.** After both people agree, a [trusted contact](packages/circle/CONTEXT.md) can acknowledge a limited alert. The recording launcher leaves family alerts and email off.
-- **Coverage.** The extension needs site access and a confirmed commitment to stop the supported simulated transfer. Chrome’s simulator grant covers all HTTP ports on that loopback host. Other submission paths can bypass interception. Use fictional data only. These tests establish no protection on real banking sites.
+- **Coverage.** Background checks require site access and cover specific forms and activities. The companion sees only what you share. L.I.O.N. can miss a scam or misunderstand your goal. A quiet screen is no guarantee of safety.
+- **Simulator limits.** Use fictional data only. Stopping the supported simulated transfer requires a confirmed commitment. Chrome’s simulator grant covers all HTTP ports on that loopback host. Other submission paths can bypass interception. These tests establish no protection on real banking sites.
 
 <details>
 <summary>Run the verification suites</summary>
